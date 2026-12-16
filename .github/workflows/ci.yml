@@ -37,8 +37,8 @@ jobs:
             exit 1
           fi
 
-      - name: Download Go modules
-        run: go mod download
+      - name: Resolve Go module graph
+        run: go mod tidy
 
       - name: Lint
         run: golangci-lint run
