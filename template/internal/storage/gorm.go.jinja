@@ -1,16 +1,45 @@
 {% if database == "gorm" %}package storage
 
 import (
+	"context"
 	"fmt"
 
+	"{{ module_path }}/internal/config"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 )
 
-// OpenGORM opens a PostgreSQL connection using GORM.
-func OpenGORM(dsn string) (*gorm.DB, error) {
-	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{})
-	if err != nil { return nil, fmt.Errorf("open PostgreSQL with GORM: %w", err) }
+// NewGORM creates a PostgreSQL connection pool. Connectivity is checked at startup.
+func NewGORM(cfg config.Config) (*gorm.DB, error) {
+	db, err := gorm.Open(postgres.Open(cfg.Database.DSN), &gorm.Config{
+		DisableAutomaticPing: true,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("open PostgreSQL with GORM: %w", err)
+	}
 	return db, nil
+}
+
+// RegisterGORMLifecycle verifies connectivity during startup and closes the pool on shutdown.
+func RegisterGORMLifecycle(lc fx.Lifecycle, db *gorm.DB) error {
+	sqlDB, err := db.DB()
+	if err != nil {
+		return fmt.Errorf("get underlying SQL pool: %w", err)
+	}
+	lc.Append(fx.Hook{
+		OnStart: func(ctx context.Context) error {
+			if err := sqlDB.PingContext(ctx); err != nil {
+				return fmt.Errorf("ping PostgreSQL: %w", err)
+			}
+			return nil
+		},
+		OnStop: func(context.Context) error {
+			if err := sqlDB.Close(); err != nil {
+				return fmt.Errorf("close PostgreSQL: %w", err)
+			}
+			return nil
+		},
+	})
+	return nil
 }
 {% endif %}
