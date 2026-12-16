@@ -38,5 +38,31 @@ database:
     sqlc: sqlc
   default: none
 
+_exclude:
+  - |
+    {% if architecture != "ddd" %}
+    internal/domain/**
+    internal/application/**
+    internal/infrastructure/**
+    {% endif %}
+  - |
+    {% if database != "sqlc" %}
+    sqlc.yaml
+    db/**
+    internal/storage/sqlc_pool.go
+    {% endif %}
+  - |
+    {% if database != "gorm" %}
+    internal/storage/gorm.go
+    {% endif %}
+  - |
+    {% if database != "sqlx" %}
+    internal/storage/sqlx.go
+    {% endif %}
+  - |
+    {% if http_framework != "gin" %}
+    internal/httpserver/codec_benchmark_test.go
+    {% endif %}
+
 _tasks:
   - "go mod tidy"
