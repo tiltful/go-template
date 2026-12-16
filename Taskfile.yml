@@ -71,6 +71,22 @@ tasks:
     cmds:
       - mkdir -p dist
       - syft dir:. -o cyclonedx-json=dist/sbom.cdx.json
+  changelog:
+    desc: Generate the changelog from commit history
+    cmds:
+      - git-cliff --output CHANGELOG.md
+  changelog:unreleased:
+    desc: Preview unreleased changes
+    cmds:
+      - git-cliff --unreleased
+  release:check:
+    desc: Validate the GoReleaser configuration
+    cmds:
+      - goreleaser check
+  release:snapshot:
+    desc: Build a local snapshot release
+    cmds:
+      - goreleaser release --snapshot --clean
   docker:build:
     desc: Build the production container
     cmds:

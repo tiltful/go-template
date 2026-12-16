@@ -42,6 +42,7 @@ A reusable foundation for Go services, APIs, workers and tools. It favors boring
 | Automation | Task, mise, GitHub Actions |
 | Containers | Multi-stage Docker BuildKit, non-root runtime |
 | Supply chain | CycloneDX SBOM, dependency updates |
+| Releases | GoReleaser, checksums and multi-platform binaries |
 
 The HTTP layer uses Gin for ergonomic routing and middleware while keeping the standard `http.Handler` and `http.Server` interfaces. A standard-library-only HTTP profile remains an option for smaller tools and services. Chi can be added as an alternative router when a thinner, more idiomatic middleware stack is preferred.
 
@@ -186,6 +187,17 @@ docker run --rm -p 3000:3000 go-template:local
 ```
 
 The image uses a multi-stage build and a minimal distroless runtime, runs as a non-root user and includes CA certificates for outbound TLS.
+
+## 📦 Releases
+
+Create and push a semantic version tag to publish cross-platform binaries:
+
+```sh
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+GitHub Actions uses GoReleaser to build Linux, macOS and Windows artifacts and attach SHA-256 checksums to the GitHub Release. Preview a release locally with `task release:snapshot`.
 
 ## 🤝 Contributing
 
