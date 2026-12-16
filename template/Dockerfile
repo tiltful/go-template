@@ -5,7 +5,7 @@ FROM golang:1.27.5-alpine AS builder
 WORKDIR /src
 RUN apk add --no-cache ca-certificates
 
-COPY go.mod ./
+COPY go.mod go.sum ./
 RUN go mod download
 
 COPY . .
