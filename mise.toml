@@ -1,7 +1,7 @@
 [tools]
 go = "1.27.3"
 "go:mvdan.cc/gofumpt" = "0.8.0"
-"aqua:golangci/golangci-lint" = "2.5.0"
+"aqua:golangci/golangci-lint" = "2.16.0"
 "aqua:go-task/task" = "3.44.1"
 "go:golang.org/x/vuln/cmd/govulncheck" = "latest"
 "aqua:anchore/syft" = "1.38.0"
