@@ -17,6 +17,17 @@ go run ./cmd/app
 
 The HTTP server listens on `http://localhost:3000`.
 
+## Configuration
+
+Configuration is loaded once before Fx starts. Environment variables override YAML values, which override defaults.
+
+- Copy `.env.example` to `.env` for local development.
+- Set `APP_CONFIG` to load a YAML file.
+- Use `APP_HTTP_PORT`, `APP_LOGGING_LEVEL`, etc. to override individual values.
+{% if database != "none" %}
+- Set **`APP_DATABASE_DSN`** to a PostgreSQL connection string. Startup fails if it is missing or the database cannot be reached.
+{% endif %}
+
 ## Selected stack
 
 - Uber Fx for dependency wiring and lifecycle.
@@ -24,24 +35,41 @@ The HTTP server listens on `http://localhost:3000`.
 - Viper for environment-first configuration with optional YAML.
 {% if http_framework == "gin" %}- Gin for REST routing and middleware.
 {% else %}- Standard library `net/http` for REST routing.
-{% endif %}{% if database == "gorm" %}- GORM with the PostgreSQL driver. See `internal/storage/gorm.go`.
-{% elif database == "sqlx" %}- sqlx with pgx's `database/sql` driver. See `internal/storage/sqlx.go`.
-{% elif database == "sqlc" %}- sqlc with PostgreSQL/pgx. Run `task db:generate` to generate typed query code.
+{% endif %}{% if database == "gorm" %}- GORM with the PostgreSQL driver. Fx provides `*gorm.DB`, pings it during startup and closes it during shutdown.
+{% elif database == "sqlx" %}- sqlx with pgx's `database/sql` driver. Fx provides `*sqlx.DB`, pings it during startup and closes it during shutdown.
+{% elif database == "sqlc" %}- sqlc with PostgreSQL/pgx. Fx provides a managed `*pgxpool.Pool`; generated query code is created by `task db:generate`.
 {% else %}- No database dependency is included.
 {% endif %}
-{% if database != "none" %}
-Set `APP_DATABASE_DSN` (or `database.dsn` in YAML) to your PostgreSQL connection string. The selected storage package exposes a connection helper; wire it into your Fx composition root and lifecycle as required by the application.
+{% if database == "sqlc" %}
+Generate typed query code after changing SQL files:
+
+```sh
+task db:generate
+```
+
+The generated package is `{{ module_path }}/internal/storage/sqlc`. Construct query accessors with `sqlc.New(pool)` using the Fx-provided `*pgxpool.Pool`.
 {% endif %}
-{% if architecture == "ddd" %}
+
 ## Architecture
+
+{% if architecture == "ddd" %}
+The DDD option is a lightweight starting layout, not a prebuilt domain model:
 
 - `internal/domain`: domain model and invariants.
 - `internal/application`: use cases and ports.
 - `internal/infrastructure`: adapters and integrations.
 
-Keep framework and database dependencies at the edges.
+Keep framework and database dependencies at the edges. Add domain abstractions only when the project has real domain rules.
 {% else %}
-## Architecture
-
 The project starts as a small modular application. Add packages when a real boundary appears; avoid speculative layers.
 {% endif %}
+
+## Development
+
+```sh
+task --list
+task check
+task sbom
+```
+
+Use `mise install` to install the pinned local toolchain. See [CONTRIBUTING.md](CONTRIBUTING.md) for workflow and commit conventions.
