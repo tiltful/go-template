@@ -4,13 +4,13 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/jackc/pgx/v5/stdlib"
+	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/jmoiron/sqlx"
 )
 
 // OpenSQLX opens PostgreSQL through sqlx and the pgx database/sql driver.
 func OpenSQLX(ctx context.Context, dsn string) (*sqlx.DB, error) {
-	db, err := sqlx.ConnectContext(ctx, stdlib.DriverName, dsn)
+	db, err := sqlx.ConnectContext(ctx, "pgx", dsn)
 	if err != nil { return nil, fmt.Errorf("open PostgreSQL with sqlx: %w", err) }
 	return db, nil
 }
