@@ -19,6 +19,20 @@ concurrency:
 jobs:
   generate:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_DB: ci_sample
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d ci_sample"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     strategy:
       fail-fast: false
       max-parallel: 4
@@ -58,3 +72,35 @@ jobs:
         run: |
           go test ./...
           go build ./cmd/app
+
+      - name: Verify application lifecycle and HTTP endpoints
+        working-directory: generated
+        env:
+          APP_DATABASE_DSN: postgres://postgres:postgres@localhost:5432/ci_sample?sslmode=disable
+        run: |
+          if [ "${{ matrix.database }}" = "none" ]; then
+            unset APP_DATABASE_DSN
+          fi
+
+          go run ./cmd/app > /tmp/ci-sample.log 2>&1 &
+          app_pid=$!
+          trap 'kill "$app_pid" 2>/dev/null || true; wait "$app_pid" 2>/dev/null || true' EXIT
+
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:3000/healthz >/dev/null; then
+              break
+            fi
+            if ! kill -0 "$app_pid" 2>/dev/null; then
+              cat /tmp/ci-sample.log
+              exit 1
+            fi
+            sleep 2
+          done
+
+          curl --fail --silent http://127.0.0.1:3000/healthz
+          curl --fail --silent http://127.0.0.1:3000/readyz
+          curl --fail --silent http://127.0.0.1:3000/api/v1/hello
+
+      - name: Build generated Docker image
+        working-directory: generated
+        run: docker build --tag ci-sample:ci .
