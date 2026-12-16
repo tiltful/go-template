@@ -57,7 +57,7 @@ copier update
 | **sqlx** | Thin extensions to `database/sql`, named queries and struct scanning | Explicit SQL without code generation |
 | **sqlc** | Generates type-safe Go code from handwritten SQL | SQL-first applications where query control and compile-time types matter |
 
-These are mutually exclusive generator choices. The template does not install all three. GORM and sqlx include PostgreSQL connection helpers; sqlc includes a starter schema/query set and a `task db:generate` task. The sqlc choice uses pgx and requires running generation after installing the selected toolchain.
+These are mutually exclusive generator choices. The template does not install all three. The selected database is registered with Fx: connections are verified during startup and closed during shutdown. sqlc includes a starter schema/query set, a managed pgx pool and a `task db:generate` task.
 
 ## 🏗️ Design principles
 
