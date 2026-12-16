@@ -4,14 +4,36 @@ import (
 	"context"
 	"fmt"
 
+	"{{ module_path }}/internal/config"
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/jmoiron/sqlx"
+	"go.uber.org/fx"
 )
 
-// OpenSQLX opens PostgreSQL through sqlx and the pgx database/sql driver.
-func OpenSQLX(ctx context.Context, dsn string) (*sqlx.DB, error) {
-	db, err := sqlx.ConnectContext(ctx, "pgx", dsn)
-	if err != nil { return nil, fmt.Errorf("open PostgreSQL with sqlx: %w", err) }
+// NewSQLX creates a PostgreSQL connection pool. Connectivity is checked at startup.
+func NewSQLX(cfg config.Config) (*sqlx.DB, error) {
+	db, err := sqlx.Open("pgx", cfg.Database.DSN)
+	if err != nil {
+		return nil, fmt.Errorf("open PostgreSQL with sqlx: %w", err)
+	}
 	return db, nil
+}
+
+// RegisterSQLXLifecycle verifies connectivity during startup and closes the pool on shutdown.
+func RegisterSQLXLifecycle(lc fx.Lifecycle, db *sqlx.DB) {
+	lc.Append(fx.Hook{
+		OnStart: func(ctx context.Context) error {
+			if err := db.PingContext(ctx); err != nil {
+				return fmt.Errorf("ping PostgreSQL: %w", err)
+			}
+			return nil
+		},
+		OnStop: func(context.Context) error {
+			if err := db.Close(); err != nil {
+				return fmt.Errorf("close PostgreSQL: %w", err)
+			}
+			return nil
+		},
+	})
 }
 {% endif %}
