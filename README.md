@@ -8,7 +8,7 @@
 [![Coverage](https://img.shields.io/codecov/c/github/tiltful/go-template?style=flat-square&logo=codecov&logoColor=white)](https://codecov.io/gh/tiltful/go-template)
 [![Go Report Card](https://goreportcard.com/badge/github.com/tiltful/go-template?style=flat-square)](https://goreportcard.com/report/github.com/tiltful/go-template)
 [![License](https://img.shields.io/github/license/tiltful/go-template?style=flat-square)](LICENSE)
-[![Go](https://img.shields.io/badge/go-1.25%2B-00ADD8?style=flat-square&logo=go&logoColor=white)](https://go.dev/)
+[![Go](https://img.shields.io/badge/go-1.27%2B-00ADD8?style=flat-square&logo=go&logoColor=white)](https://go.dev/)
 [![Stars](https://img.shields.io/github/stars/tiltful/go-template?style=flat-square&logo=github)](https://github.com/tiltful/go-template/stargazers)
 
 **Batteries included. Explicit by design. Ready to grow.**
@@ -95,7 +95,7 @@ The starter intentionally uses a small modular layout. Domain-driven design and 
 
 ### Prerequisites
 
-- Go 1.25+
+- Go 1.27+
 - [Task](https://taskfile.dev/)
 - [mise](https://mise.jdx.dev/) (recommended)
 - Docker (optional)
@@ -147,8 +147,8 @@ Example environment variables:
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `APP_APP_NAME` | `go-template` | Service name |
-| `APP_APP_ENVIRONMENT` | `development` | Runtime environment |
+| `APP_NAME` | `go-template` | Service name |
+| `APP_ENVIRONMENT` | `development` | Runtime environment |
 | `APP_HTTP_HOST` | `0.0.0.0` | Bind address |
 | `APP_HTTP_PORT` | `3000` | HTTP port |
 | `APP_HTTP_READ_TIMEOUT` | `5s` | Request read timeout |

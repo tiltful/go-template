@@ -12,17 +12,19 @@ import (
 
 func New(cfg config.Config) (*zap.Logger, error) {
 	var encoder zap.Config
-	if cfg.Logging.Encoding == "json" {
+	if cfg.Environment == "production" || cfg.Logging.Encoding == "json" {
 		encoder = zap.NewProductionConfig()
 	} else {
 		encoder = zap.NewDevelopmentConfig()
 	}
+
 	var level zapcore.Level
 	if err := level.UnmarshalText([]byte(cfg.Logging.Level)); err != nil {
 		return nil, fmt.Errorf("parse log level: %w", err)
 	}
 	encoder.Level = zap.NewAtomicLevelAt(level)
 	encoder.DisableStacktrace = cfg.Environment != "development"
+
 	logger, err := encoder.Build()
 	if err != nil {
 		return nil, fmt.Errorf("build logger: %w", err)

@@ -1,5 +1,5 @@
 [tools]
-go = "1.25.0"
+go = "1.27.3"
 "go:mvdan.cc/gofumpt" = "0.8.0"
 "aqua:golangci/golangci-lint" = "2.5.0"
 "aqua:go-task/task" = "3.44.1"
