@@ -22,8 +22,8 @@ func Load() (Config, error) {
 		"http.host": "0.0.0.0", "http.port": 3000,
 		"http.read_timeout": "5s", "http.write_timeout": "10s", "http.idle_timeout": "60s",
 		"logging.level": "debug", "logging.encoding": "console",
-		"database.dsn": "",
-	}
+{% if database != "none" %}		"database.dsn": "",
+{% endif %}	}
 	for key, value := range defaults {
 		v.SetDefault(key, value)
 		if err := v.BindEnv(key); err != nil {
