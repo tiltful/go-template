@@ -40,6 +40,14 @@ tasks:
     desc: Run tests with Gin's go-json codec
     cmds:
       - go test -tags=go_json ./...
+  bench:
+    desc: Benchmark Gin JSON encode/decode with the standard codec
+    cmds:
+      - go test -run='^$' -bench='BenchmarkGinJSON' -benchmem ./internal/httpserver
+  bench:json:go-json:
+    desc: Benchmark Gin JSON encode/decode with go-json
+    cmds:
+      - go test -tags=go_json -run='^$' -bench='BenchmarkGinJSON' -benchmem ./internal/httpserver
   build:
     desc: Build the application
     cmds:
