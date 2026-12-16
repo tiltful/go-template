@@ -23,11 +23,11 @@ func New() *fx.App {
 {% endif %}		),
 		fx.Invoke(
 			logging.RegisterLifecycle,
-			httpserver.RegisterLifecycle,
 {% if database == "gorm" %}			storage.RegisterGORMLifecycle,
 {% elif database == "sqlx" %}			storage.RegisterSQLXLifecycle,
 {% elif database == "sqlc" %}			storage.RegisterPoolLifecycle,
-{% endif %}		),
+{% endif %}			httpserver.RegisterLifecycle,
+		),
 		fx.WithLogger(func(logger *zap.Logger) fxevent.Logger {
 			return &fxevent.ZapLogger{Logger: logger}
 		}),
