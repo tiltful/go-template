@@ -45,7 +45,7 @@ logging:
 func TestConfigValidateRejectsInvalidPort(t *testing.T) {
 	cfg := Config{
 		Name: "test", Environment: "test",
-		HTTP: HTTPConfig{Host: "127.0.0.1", Port: 70000, ReadTimeout: 1, WriteTimeout: 1, IdleTimeout: 1},
+		HTTP:    HTTPConfig{Host: "127.0.0.1", Port: 70000, ReadTimeout: 1, WriteTimeout: 1, IdleTimeout: 1},
 		Logging: LoggingConfig{Level: "info", Encoding: "json"},
 	}
 	if err := cfg.Validate(); err == nil {
