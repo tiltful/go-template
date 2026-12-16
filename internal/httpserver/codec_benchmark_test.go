@@ -21,7 +21,7 @@ func BenchmarkGinJSONEncode(b *testing.B) {
 	gin.SetMode(gin.ReleaseMode)
 	payload := benchmarkPayload{
 		ID: 42, Name: "go-template", Enabled: true,
-		Tags: []string{"api", "template", "benchmark"},
+		Tags:     []string{"api", "template", "benchmark"},
 		Metadata: map[string]string{"runtime": "go", "router": "gin"},
 	}
 	router := gin.New()
