@@ -21,6 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
+      max-parallel: 4
       matrix:
         architecture: [modular, ddd]
         http_framework: [gin, stdlib]
@@ -34,7 +35,7 @@ jobs:
           go-version: '1.27.5'
           cache: false
 
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@v10.4.2
 
       - name: Install Copier
         run: uv tool install copier
@@ -57,3 +58,8 @@ jobs:
         run: |
           go test ./...
           go build ./cmd/app
+
+      - name: Build generated Docker image
+        if: matrix.architecture == 'modular' && matrix.http_framework == 'gin'
+        working-directory: generated
+        run: docker build --tag ci-sample:ci .
