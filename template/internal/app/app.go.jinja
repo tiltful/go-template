@@ -1,0 +1,20 @@
+package app
+
+import (
+	"{{ module_path }}/internal/config"
+	"{{ module_path }}/internal/httpserver"
+	"{{ module_path }}/internal/logging"
+	"go.uber.org/fx"
+	"go.uber.org/fx/fxevent"
+	"go.uber.org/zap"
+)
+
+func New() *fx.App {
+	return fx.New(
+		fx.Provide(config.Load, logging.New, httpserver.NewRouter, httpserver.NewServer),
+		fx.Invoke(logging.RegisterLifecycle, httpserver.RegisterLifecycle),
+		fx.WithLogger(func(logger *zap.Logger) fxevent.Logger {
+			return &fxevent.ZapLogger{Logger: logger}
+		}),
+	)
+}

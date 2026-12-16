@@ -1,0 +1,16 @@
+{% if database == "gorm" %}package storage
+
+import (
+	"fmt"
+
+	"gorm.io/driver/postgres"
+	"gorm.io/gorm"
+)
+
+// OpenGORM opens a PostgreSQL connection using GORM.
+func OpenGORM(dsn string) (*gorm.DB, error) {
+	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{})
+	if err != nil { return nil, fmt.Errorf("open PostgreSQL with GORM: %w", err) }
+	return db, nil
+}
+{% endif %}

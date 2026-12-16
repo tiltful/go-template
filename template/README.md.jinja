@@ -1,0 +1,44 @@
+# {{ project_name }}
+
+A Go application generated from [Tilt's go-template](https://github.com/tiltful/go-template).
+
+- **Module:** `{{ module_path }}`
+- **Architecture:** {{ architecture }}
+- **HTTP:** {{ http_framework }}
+- **Database:** {{ database }}
+
+## Getting started
+
+```sh
+go mod tidy
+go test ./...
+go run ./cmd/app
+```
+
+The HTTP server listens on `http://localhost:3000`.
+
+## Selected stack
+
+- Uber Fx for dependency wiring and lifecycle.
+- Uber Zap for structured logging.
+- Viper for environment-first configuration with optional YAML.
+{% if http_framework == "gin" %}- Gin for REST routing and middleware.
+{% else %}- Standard library `net/http` for REST routing.
+{% endif %}{% if database == "gorm" %}- GORM with the PostgreSQL driver. See `internal/storage/gorm.go`.
+{% elif database == "sqlx" %}- sqlx with pgx's `database/sql` driver. See `internal/storage/sqlx.go`.
+{% elif database == "sqlc" %}- sqlc with PostgreSQL/pgx. Run `task db:generate` to generate typed query code.
+{% else %}- No database dependency is included.
+{% endif %}
+{% if architecture == "ddd" %}
+## Architecture
+
+- `internal/domain`: domain model and invariants.
+- `internal/application`: use cases and ports.
+- `internal/infrastructure`: adapters and integrations.
+
+Keep framework and database dependencies at the edges.
+{% else %}
+## Architecture
+
+The project starts as a small modular application. Add packages when a real boundary appears; avoid speculative layers.
+{% endif %}

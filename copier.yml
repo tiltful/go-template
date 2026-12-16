@@ -1,0 +1,42 @@
+_subdirectory: template
+_min_copier_version: "9.0.0"
+_answers_file: .copier-answers.yml
+
+project_name:
+  type: str
+  help: Human-readable project name
+  default: "{{ _folder_name }}"
+
+module_path:
+  type: str
+  help: Go module path
+  default: "example.com/{{ _folder_name|lower|replace(' ', '-') }}"
+
+architecture:
+  type: str
+  help: Starting architecture
+  choices:
+    Modular: modular
+    Domain-driven design: ddd
+  default: modular
+
+http_framework:
+  type: str
+  help: REST implementation
+  choices:
+    Gin: gin
+    Standard library net/http: stdlib
+  default: gin
+
+database:
+  type: str
+  help: PostgreSQL data access approach
+  choices:
+    No database: none
+    GORM: gorm
+    sqlx: sqlx
+    sqlc: sqlc
+  default: none
+
+_tasks:
+  - "go mod tidy"

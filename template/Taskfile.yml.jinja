@@ -1,0 +1,81 @@
+version: '3'
+
+dotenv: ['.env']
+
+tasks:
+  default:
+    desc: Show available tasks
+    cmds:
+      - task --list
+  setup:
+    desc: Download Go dependencies
+    cmds:
+      - go mod download
+  fmt:
+    desc: Format Go source
+    cmds:
+      - gofumpt -w .
+  fmt:check:
+    desc: Check Go formatting
+    cmds:
+      - test -z "$(gofumpt -l .)"
+  lint:
+    desc: Run golangci-lint
+    cmds:
+      - golangci-lint run
+  test:
+    desc: Run unit tests
+    cmds:
+      - go test ./...
+  test:race:
+    desc: Run tests with the race detector
+    cmds:
+      - go test -race ./...
+  test:cover:
+    desc: Run tests and print coverage
+    cmds:
+      - go test ./... -coverprofile=coverage.out
+      - go tool cover -func=coverage.out
+  build:
+    desc: Build the application
+    cmds:
+      - mkdir -p dist
+      - go build -trimpath -o dist/app ./cmd/app
+  run:
+    desc: Run the application
+    cmds:
+      - go run ./cmd/app
+  vuln:
+    desc: Scan dependencies for known vulnerabilities
+    cmds:
+      - govulncheck ./...
+  sbom:
+    desc: Generate a CycloneDX SBOM
+    cmds:
+      - mkdir -p dist
+      - syft dir:. -o cyclonedx-json=dist/sbom.cdx.json
+{% if database == "sqlc" %}
+  db:generate:
+    desc: Generate typed database code from SQL queries
+    cmds:
+      - sqlc generate
+{% endif %}
+  changelog:
+    desc: Generate the changelog from commit history
+    cmds:
+      - git-cliff --output CHANGELOG.md
+  release:check:
+    desc: Validate the GoReleaser configuration
+    cmds:
+      - goreleaser check
+  release:snapshot:
+    desc: Build a local snapshot release
+    cmds:
+      - goreleaser release --snapshot --clean
+  docker:build:
+    desc: Build the production container
+    cmds:
+      - docker build -t {{ project_name|lower|replace(' ', '-') }}:local .
+  check:
+    desc: Run local quality gates
+    deps: [fmt:check, lint, test, test:race, build]

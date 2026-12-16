@@ -1,0 +1,32 @@
+# Gitmoji + Conventional Commits changelog.
+[changelog]
+header = "# Changelog\n\nAll notable changes to this project will be documented here.\n"
+body = """
+{% if version %}## {{ version | trim_start_matches(pat="v") }}{% else %}## Unreleased{% endif %}
+{% for group, commits in commits | group_by(attribute="group") %}
+### {{ group }}
+{% for commit in commits %}
+- {{ commit.message | upper_first }} ({{ commit.id | truncate(length=7, end="") }})
+{% endfor %}
+{% endfor %}
+"""
+trim = true
+
+[git]
+conventional_commits = false
+filter_unconventional = false
+split_commits = false
+commit_parsers = [
+  { message = "^(✨|:sparkles:) feat", group = "✨ Features" },
+  { message = "^(🐛|🩹|🚑️|:bug:) fix", group = "🐛 Bug Fixes" },
+  { message = "^(📝|📚|:memo:) docs", group = "📝 Documentation" },
+  { message = "^(⚡️?|:zap:) perf", group = "⚡ Performance" },
+  { message = "^(♻️|:recycle:) refactor", group = "♻️ Refactoring" },
+  { message = "^(🧪|:test_tube:|✅) test", group = "🧪 Testing" },
+  { message = "^(🎨|:art:) style", group = "🎨 Styling" },
+  { message = "^(🛠️|📦️|:hammer:|:package:) build", group = "📦 Build" },
+  { message = "^(👷|🤖|💚) ci", group = "👷 CI" },
+  { message = "^(🔧|🧹|:wrench:) chore", group = "🔧 Miscellaneous" },
+  { message = "^(⏪️?|:rewind:) revert", group = "⏪ Reverts" },
+  { message = "^(🚀) chore\\(release\\)", skip = true },
+]
