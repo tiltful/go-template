@@ -1,0 +1,13 @@
+name: go-template
+environment: development
+
+http:
+  host: 0.0.0.0
+  port: 3000
+  read_timeout: 5s
+  write_timeout: 10s
+  idle_timeout: 60s
+
+logging:
+  level: debug
+  encoding: console
