@@ -39,6 +39,8 @@ func NewRouter(cfg config.Config, logger *zap.Logger{% if architecture == "ddd" 
 {% else %}package httpserver
 
 import (
+{% if architecture == "ddd" %}	"{{ module_path }}/internal/application"
+{% endif %}
 	"encoding/json"
 	"log"
 	"net/http"
