@@ -1,4 +1,3 @@
-// Package config loads and validates application configuration.
 package config
 
 import (
@@ -10,10 +9,11 @@ import (
 
 // Config is the immutable, validated application configuration.
 type Config struct {
-	Name        string        `mapstructure:"name" validate:"required"`
-	Environment string        `mapstructure:"environment" validate:"required,oneof=development production test"`
-	HTTP        HTTPConfig    `mapstructure:"http" validate:"required"`
-	Logging     LoggingConfig `mapstructure:"logging" validate:"required"`
+	Name        string         `mapstructure:"name" validate:"required"`
+	Environment string         `mapstructure:"environment" validate:"required,oneof=development production test"`
+	HTTP        HTTPConfig     `mapstructure:"http" validate:"required"`
+	Logging     LoggingConfig  `mapstructure:"logging" validate:"required"`
+	Database    DatabaseConfig `mapstructure:"database"`
 }
 
 // HTTPConfig contains HTTP listener and timeout settings.
@@ -29,6 +29,11 @@ type HTTPConfig struct {
 type LoggingConfig struct {
 	Level    string `mapstructure:"level" validate:"required,oneof=debug info warn error"`
 	Encoding string `mapstructure:"encoding" validate:"required,oneof=console json"`
+}
+
+// DatabaseConfig contains optional database connection settings.
+type DatabaseConfig struct {
+	DSN string `mapstructure:"dsn"`
 }
 
 // Validate checks configuration before application startup.

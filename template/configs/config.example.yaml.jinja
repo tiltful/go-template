@@ -11,3 +11,7 @@ http:
 logging:
   level: debug
   encoding: console
+{% if database != "none" %}
+database:
+  dsn: postgres://postgres:postgres@localhost:5432/{{ project_name|lower|replace(' ', '_') }}?sslmode=disable
+{% endif %}

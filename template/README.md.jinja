@@ -29,6 +29,9 @@ The HTTP server listens on `http://localhost:3000`.
 {% elif database == "sqlc" %}- sqlc with PostgreSQL/pgx. Run `task db:generate` to generate typed query code.
 {% else %}- No database dependency is included.
 {% endif %}
+{% if database != "none" %}
+Set `APP_DATABASE_DSN` (or `database.dsn` in YAML) to your PostgreSQL connection string. The selected storage package exposes a connection helper; wire it into your Fx composition root and lifecycle as required by the application.
+{% endif %}
 {% if architecture == "ddd" %}
 ## Architecture
 
