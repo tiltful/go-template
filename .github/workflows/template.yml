@@ -1,0 +1,52 @@
+name: Template smoke tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: template-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        architecture: [modular, ddd]
+        http_framework: [gin, stdlib]
+        database: [none, gorm, sqlx, sqlc]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: template/go.mod.jinja
+          cache: false
+
+      - uses: astral-sh/setup-uv@v5
+
+      - name: Install Copier
+        run: uv tool install copier
+
+      - name: Generate project
+        run: |
+          copier copy --defaults --trust \
+            --data "project_name=ci-sample" \
+            --data "module_path=example.com/ci-sample" \
+            --data "architecture=${{ matrix.architecture }}" \
+            --data "http_framework=${{ matrix.http_framework }}" \
+            --data "database=${{ matrix.database }}" \
+            . ./generated
+
+      - name: Test generated project
+        working-directory: generated
+        run: |
+          go test ./...
+          go build ./cmd/app
