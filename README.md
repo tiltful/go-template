@@ -32,17 +32,42 @@ A reusable foundation for Go services, APIs, workers and tools. It favors boring
 
 | Area | Default foundation |
 | --- | --- |
-| Runtime | Go, standard library |
+| Runtime | Go |
 | Dependency injection | [Uber Fx](https://github.com/uber-go/fx) |
 | Logging | [Uber Zap](https://github.com/uber-go/zap) |
 | Configuration | [Viper](https://github.com/spf13/viper) + [validator](https://github.com/go-playground/validator) |
-| HTTP | `net/http`, health and readiness endpoints |
+| REST | [Gin](https://github.com/gin-gonic/gin), backed by `net/http` |
+| JSON | `encoding/json` baseline; optional Gin codec build tags |
 | Quality | gofumpt, golangci-lint, govulncheck |
 | Automation | Task, mise, GitHub Actions |
 | Containers | Multi-stage Docker BuildKit, non-root runtime |
 | Supply chain | CycloneDX SBOM, dependency updates |
 
+The HTTP layer uses Gin for ergonomic routing and middleware while keeping the standard `http.Handler` and `http.Server` interfaces. A standard-library-only HTTP profile remains an option for smaller tools and services. Chi can be added as an alternative router when a thinner, more idiomatic middleware stack is preferred.
+
 Integrations such as PostgreSQL, Redis, Protobuf/Buf, gRPC, Connect, OpenTelemetry, Prometheus, S3 and background jobs belong in optional modules—not in every generated binary by default.
+
+## ⚡ HTTP and JSON performance
+
+Gin is the default REST integration. It is built on `net/http`, so handlers and middleware can interoperate with the standard library. The server is created explicitly with `http.Server` to configure timeouts and graceful shutdown; the application does not use `router.Run()` as its production lifecycle.
+
+Gin supports compile-time JSON codec selection:
+
+| Build tag | Codec | Notes |
+| --- | --- | --- |
+| *(none)* | `encoding/json` | Compatibility-first baseline |
+| `go_json` | [goccy/go-json](https://github.com/goccy/go-json) | Fast pure-Go option; preferred first optimization to benchmark |
+| `jsoniter` | [json-iterator](https://github.com/json-iterator/go) | Alternative compatible implementation |
+| `sonic` | [Sonic](https://github.com/bytedance/sonic) | SIMD/JIT-oriented option; validate target CPU and architecture |
+
+Use exactly one replacement tag at a time. For example:
+
+```sh
+go test -tags=go_json ./...
+go build -tags=go_json ./...
+```
+
+For Sonic, check Gin's current build-tag documentation and the deployment CPU requirements before enabling it. Codec performance and behavior vary by payload, architecture, and options. The template keeps the standard codec as the predictable default; select a faster codec only after running the project's benchmarks and compatibility tests.
 
 ## 🧱 Project layout
 
@@ -51,7 +76,7 @@ Integrations such as PostgreSQL, Redis, Protobuf/Buf, gRPC, Connect, OpenTelemet
 ├── cmd/app/                 # Executable entrypoint
 ├── internal/app/            # Fx composition root and lifecycle
 ├── internal/config/         # Typed config, loading and validation
-├── internal/httpserver/     # HTTP handlers and server lifecycle
+├── internal/httpserver/     # Gin router and net/http server lifecycle
 ├── configs/                 # Safe example YAML
 ├── deployments/             # Local development infrastructure
 ├── docs/
