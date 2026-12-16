@@ -13,7 +13,7 @@ import (
 func TestRouterEndpoints(t *testing.T) {
 	cfg := config.Config{
 		Environment: "test",
-		HTTP: config.HTTPConfig{Host: "127.0.0.1", Port: 3000, ReadTimeout: time.Second, WriteTimeout: time.Second, IdleTimeout: time.Second},
+		HTTP:        config.HTTPConfig{Host: "127.0.0.1", Port: 3000, ReadTimeout: time.Second, WriteTimeout: time.Second, IdleTimeout: time.Second},
 	}
 	router := NewRouter(cfg, zap.NewNop())
 	for _, path := range []string{"/healthz", "/readyz", "/api/v1/hello"} {
