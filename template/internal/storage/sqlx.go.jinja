@@ -25,6 +25,7 @@ func RegisterSQLXLifecycle(lc fx.Lifecycle, db *sqlx.DB) {
 	lc.Append(fx.Hook{
 		OnStart: func(ctx context.Context) error {
 			if err := db.PingContext(ctx); err != nil {
+				_ = db.Close()
 				return fmt.Errorf("ping PostgreSQL: %w", err)
 			}
 			return nil
