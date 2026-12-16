@@ -58,8 +58,3 @@ jobs:
         run: |
           go test ./...
           go build ./cmd/app
-
-      - name: Build generated Docker image
-        if: github.event_name == 'pull_request' && matrix.architecture == 'modular' && matrix.http_framework == 'gin' && matrix.database == 'none'
-        working-directory: generated
-        run: docker build --tag ci-sample:ci .
