@@ -16,3 +16,9 @@ require (
 	github.com/jmoiron/sqlx v1.4.0
 {% elif database == "sqlc" %}	github.com/jackc/pgx/v5 v5.7.6
 {% endif %})
+
+require (
+	github.com/go-viper/mapstructure/v2 v2.4.0 // indirect
+{% if http_framework == "gin" %}	github.com/quic-go/quic-go v0.59.1 // indirect
+	golang.org/x/net v0.64.0 // indirect
+{% endif %})
