@@ -4,15 +4,30 @@ import (
 	"{{ module_path }}/internal/config"
 	"{{ module_path }}/internal/httpserver"
 	"{{ module_path }}/internal/logging"
-	"go.uber.org/fx"
+{% if database != "none" %}	"{{ module_path }}/internal/storage"
+{% endif %}	"go.uber.org/fx"
 	"go.uber.org/fx/fxevent"
 	"go.uber.org/zap"
 )
 
 func New() *fx.App {
 	return fx.New(
-		fx.Provide(config.Load, logging.New, httpserver.NewRouter, httpserver.NewServer),
-		fx.Invoke(logging.RegisterLifecycle, httpserver.RegisterLifecycle),
+		fx.Provide(
+			config.Load,
+			logging.New,
+			httpserver.NewRouter,
+			httpserver.NewServer,
+{% if database == "gorm" %}			storage.NewGORM,
+{% elif database == "sqlx" %}			storage.NewSQLX,
+{% elif database == "sqlc" %}			storage.NewPool,
+{% endif %}		),
+		fx.Invoke(
+			logging.RegisterLifecycle,
+			httpserver.RegisterLifecycle,
+{% if database == "gorm" %}			storage.RegisterGORMLifecycle,
+{% elif database == "sqlx" %}			storage.RegisterSQLXLifecycle,
+{% elif database == "sqlc" %}			storage.RegisterPoolLifecycle,
+{% endif %}		),
 		fx.WithLogger(func(logger *zap.Logger) fxevent.Logger {
 			return &fxevent.ZapLogger{Logger: logger}
 		}),
