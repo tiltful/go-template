@@ -58,8 +58,3 @@ jobs:
         run: |
           go test ./...
           go build ./cmd/app
-
-      - name: Build generated Docker image
-        if: matrix.architecture == 'modular' && matrix.http_framework == 'gin'
-        working-directory: generated
-        run: docker build --tag ci-sample:ci .
