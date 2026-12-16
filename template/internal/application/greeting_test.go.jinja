@@ -1,0 +1,11 @@
+{% if architecture == "ddd" %}package application
+
+import "testing"
+
+func TestGreetingUseCase(t *testing.T) {
+	got := NewGreetingUseCase().Execute().Message()
+	if want := "hello, world"; got != want {
+		t.Fatalf("Execute().Message() = %q, want %q", got, want)
+	}
+}
+{% endif %}
