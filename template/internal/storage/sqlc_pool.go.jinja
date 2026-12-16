@@ -23,6 +23,7 @@ func RegisterPoolLifecycle(lc fx.Lifecycle, pool *pgxpool.Pool) {
 	lc.Append(fx.Hook{
 		OnStart: func(ctx context.Context) error {
 			if err := pool.Ping(ctx); err != nil {
+				pool.Close()
 				return fmt.Errorf("ping PostgreSQL: %w", err)
 			}
 			return nil
