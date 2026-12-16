@@ -1,3 +1,4 @@
+// Package logging provides application logging and lifecycle integration.
 package logging
 
 import (
@@ -12,6 +13,7 @@ import (
 	"go.uber.org/zap/zapcore"
 )
 
+// New creates a logger configured for the selected environment.
 func New(cfg config.Config) (*zap.Logger, error) {
 	var encoder zap.Config
 	if cfg.Environment == "production" || cfg.Logging.Encoding == "json" {
@@ -34,6 +36,7 @@ func New(cfg config.Config) (*zap.Logger, error) {
 	return logger, nil
 }
 
+// RegisterLifecycle flushes the logger during application shutdown.
 func RegisterLifecycle(lc fx.Lifecycle, logger *zap.Logger) {
 	lc.Append(fx.Hook{
 		OnStop: func(context.Context) error {

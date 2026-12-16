@@ -1,3 +1,4 @@
+// Package app assembles the application at its composition root.
 package app
 
 import (

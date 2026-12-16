@@ -1,3 +1,4 @@
+// Package httpserver exposes the Gin router and net/http server integration.
 package httpserver
 
 import (
@@ -9,6 +10,7 @@ import (
 	"go.uber.org/zap"
 )
 
+// NewRouter constructs the Gin engine and registers the starter endpoints.
 func NewRouter(cfg config.Config, logger *zap.Logger) *gin.Engine {
 	if cfg.Environment == "production" {
 		gin.SetMode(gin.ReleaseMode)

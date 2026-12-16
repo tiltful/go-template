@@ -1,3 +1,4 @@
+// Package config loads and validates application configuration.
 package config
 
 import (
@@ -15,6 +16,7 @@ type Config struct {
 	Logging     LoggingConfig `mapstructure:"logging" validate:"required"`
 }
 
+// HTTPConfig contains HTTP listener and timeout settings.
 type HTTPConfig struct {
 	Host         string        `mapstructure:"host" validate:"required"`
 	Port         int           `mapstructure:"port" validate:"gte=1,lte=65535"`
@@ -23,6 +25,7 @@ type HTTPConfig struct {
 	IdleTimeout  time.Duration `mapstructure:"idle_timeout" validate:"gt=0"`
 }
 
+// LoggingConfig contains structured logging settings.
 type LoggingConfig struct {
 	Level    string `mapstructure:"level" validate:"required,oneof=debug info warn error"`
 	Encoding string `mapstructure:"encoding" validate:"required,oneof=console json"`

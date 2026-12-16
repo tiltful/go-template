@@ -13,6 +13,7 @@ import (
 	"go.uber.org/zap"
 )
 
+// NewServer wraps the Gin engine in a configured standard-library HTTP server.
 func NewServer(cfg config.Config, router *gin.Engine) *http.Server {
 	return &http.Server{
 		Addr:              fmt.Sprintf("%s:%d", cfg.HTTP.Host, cfg.HTTP.Port),
@@ -24,6 +25,7 @@ func NewServer(cfg config.Config, router *gin.Engine) *http.Server {
 	}
 }
 
+// RegisterLifecycle starts the HTTP listener and gracefully shuts it down.
 func RegisterLifecycle(lc fx.Lifecycle, server *http.Server, logger *zap.Logger) {
 	lc.Append(fx.Hook{
 		OnStart: func(context.Context) error {
