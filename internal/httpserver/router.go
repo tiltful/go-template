@@ -13,8 +13,21 @@ func NewRouter(cfg config.Config, logger *zap.Logger) *gin.Engine {
 	if cfg.Environment == "production" {
 		gin.SetMode(gin.ReleaseMode)
 	}
+
 	router := gin.New()
-	router.Use(gin.Recovery(), requestLogger(logger))
+	router.Use(
+		gin.CustomRecovery(func(c *gin.Context, recovered any) {
+			logger.Error("panic recovered",
+				zap.Any("panic", recovered),
+				zap.String("path", c.Request.URL.Path),
+			)
+			c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{
+				"error": "internal server error",
+			})
+		}),
+		requestLogger(logger),
+	)
+
 	router.GET("/healthz", func(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{"status": "ok"})
 	})
@@ -24,6 +37,7 @@ func NewRouter(cfg config.Config, logger *zap.Logger) *gin.Engine {
 	router.GET("/api/v1/hello", func(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{"message": "hello, world"})
 	})
+
 	return router
 }
 
@@ -31,6 +45,7 @@ func requestLogger(logger *zap.Logger) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		started := time.Now()
 		c.Next()
+
 		logger.Info("http request",
 			zap.String("method", c.Request.Method),
 			zap.String("path", c.FullPath()),

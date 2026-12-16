@@ -2,7 +2,9 @@ package logging
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"syscall"
 
 	"github.com/tiltful/go-template/internal/config"
 	"go.uber.org/fx"
@@ -33,5 +35,12 @@ func New(cfg config.Config) (*zap.Logger, error) {
 }
 
 func RegisterLifecycle(lc fx.Lifecycle, logger *zap.Logger) {
-	lc.Append(fx.Hook{OnStop: func(context.Context) error { return logger.Sync() }})
+	lc.Append(fx.Hook{
+		OnStop: func(context.Context) error {
+			if err := logger.Sync(); err != nil && !errors.Is(err, syscall.EINVAL) {
+				return err
+			}
+			return nil
+		},
+	})
 }
