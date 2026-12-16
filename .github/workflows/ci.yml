@@ -31,8 +31,11 @@ jobs:
       - name: Check formatting
         run: |
           files="$(find . -type f -name '*.go' -not -path './template/*' -print0 | xargs -0 -r gofumpt -l)"
-          printf '%s\n' "$files"
-          test -z "$files"
+          if [ -n "$files" ]; then
+            printf '%s\n' "$files"
+            gofumpt -d $files
+            exit 1
+          fi
 
       - name: Lint
         run: golangci-lint run
