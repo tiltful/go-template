@@ -47,7 +47,7 @@ Generate typed query code after changing SQL files:
 task db:generate
 ```
 
-The generated package is `{{ module_path }}/internal/storage/sqlc`. Construct query accessors with `sqlc.New(pool)` using the Fx-provided `*pgxpool.Pool`.
+The generated package is `{{ module_path }}/internal/storage/sqlc`. Construct query accessors with `db.New(pool)` using the Fx-provided `*pgxpool.Pool` (the generated package name is `db`).
 {% endif %}
 
 ## Architecture
