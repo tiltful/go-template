@@ -7,19 +7,20 @@ import (
 	"net"
 	"net/http"
 
+	"github.com/gin-gonic/gin"
 	"github.com/tiltful/go-template/internal/config"
 	"go.uber.org/fx"
 	"go.uber.org/zap"
 )
 
-func NewServer(cfg config.Config, handler http.Handler) *http.Server {
+func NewServer(cfg config.Config, router *gin.Engine) *http.Server {
 	return &http.Server{
-		Addr: fmt.Sprintf("%s:%d", cfg.HTTP.Host, cfg.HTTP.Port),
-		Handler: handler,
-		ReadTimeout: cfg.HTTP.ReadTimeout,
+		Addr:              fmt.Sprintf("%s:%d", cfg.HTTP.Host, cfg.HTTP.Port),
+		Handler:           router,
+		ReadTimeout:       cfg.HTTP.ReadTimeout,
 		ReadHeaderTimeout: cfg.HTTP.ReadTimeout,
-		WriteTimeout: cfg.HTTP.WriteTimeout,
-		IdleTimeout: cfg.HTTP.IdleTimeout,
+		WriteTimeout:      cfg.HTTP.WriteTimeout,
+		IdleTimeout:       cfg.HTTP.IdleTimeout,
 	}
 }
 
