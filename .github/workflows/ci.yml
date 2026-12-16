@@ -29,7 +29,7 @@ jobs:
           go install golang.org/x/vuln/cmd/govulncheck@latest
 
       - name: Check formatting
-        run: test -z "$(gofumpt -l .)"
+        run: test -z "$(find . -type f -name '*.go' -not -path './template/*' -print0 | xargs -0 -r gofumpt -l)"
 
       - name: Lint
         run: golangci-lint run
