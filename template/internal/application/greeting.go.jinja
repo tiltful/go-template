@@ -14,4 +14,6 @@ func NewGreetingUseCase() *GreetingUseCase {
 func (uc *GreetingUseCase) Execute() domain.Greeting {
 	return domain.NewGreeting("hello, world")
 }
+{% else %}// Package application contains the optional DDD use case.
+package application
 {% endif %}

@@ -8,4 +8,6 @@ func TestGreetingUseCase(t *testing.T) {
 		t.Fatalf("Execute().Message() = %q, want %q", got, want)
 	}
 }
+{% else %}// Optional DDD tests are not generated in modular mode.
+package application
 {% endif %}

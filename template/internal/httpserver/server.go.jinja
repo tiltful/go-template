@@ -1,5 +1,4 @@
 package httpserver
-
 import (
 	"context"
 	"errors"
@@ -7,39 +6,40 @@ import (
 	"net"
 	"net/http"
 
-	"go.uber.org/fx"
-	"go.uber.org/zap"
 	"{{ module_path }}/internal/config"
-)
+{% if grpc == "classic" %}	"{{ module_path }}/internal/grpcserver"
 
-func NewServer(cfg config.Config, handler http.Handler) *http.Server {
-	return &http.Server{
-		Addr: fmt.Sprintf("%s:%d", cfg.HTTP.Host, cfg.HTTP.Port),
-		Handler: handler,
-		ReadTimeout: cfg.HTTP.ReadTimeout,
-		ReadHeaderTimeout: cfg.HTTP.ReadTimeout,
-		WriteTimeout: cfg.HTTP.WriteTimeout,
-		IdleTimeout: cfg.HTTP.IdleTimeout,
-	}
+	"github.com/soheilhy/cmux"
+{% endif %}	"go.uber.org/fx"
+	"go.uber.org/zap"
+)
+func NewServer(cfg config.Config, h http.Handler) *http.Server {
+	return &http.Server{Addr: fmt.Sprintf("%s:%d", cfg.HTTP.Host, cfg.HTTP.Port), Handler: h, ReadTimeout: cfg.HTTP.ReadTimeout, ReadHeaderTimeout: cfg.HTTP.ReadTimeout, WriteTimeout: cfg.HTTP.WriteTimeout, IdleTimeout: cfg.HTTP.IdleTimeout}
 }
 
-func RegisterLifecycle(lc fx.Lifecycle, server *http.Server, logger *zap.Logger) {
+func RegisterLifecycle(lc fx.Lifecycle, cfg config.Config, s *http.Server, l *zap.Logger{% if grpc == "classic" %}, rpc *grpcserver.Server{% endif %}) {
+	var listener net.Listener
 	lc.Append(fx.Hook{
 		OnStart: func(context.Context) error {
-			listener, err := net.Listen("tcp", server.Addr)
-			if err != nil { return fmt.Errorf("listen on %s: %w", server.Addr, err) }
-			logger.Info("HTTP server listening", zap.String("address", server.Addr))
-			go func() {
-				if err := server.Serve(listener); err != nil && !errors.Is(err, http.ErrServerClosed) {
-					logger.Error("HTTP server stopped unexpectedly", zap.Error(err))
-				}
-			}()
+			var err error
+			listener, err = net.Listen("tcp", s.Addr)
+			if err != nil { return fmt.Errorf("listen on %s: %w", s.Addr, err) }
+{% if grpc == "classic" %}			if rpc != nil && cfg.GRPC.Enabled {
+				m := cmux.New(listener)
+				grpcListener := m.Match(cmux.HTTP2())
+				httpListener := m.Match(cmux.HTTP1Fast())
+				go func() { if e := rpc.Serve(grpcListener); e != nil { l.Error("gRPC server stopped", zap.Error(e)) } }()
+				go func() { if e := m.Serve(); e != nil { l.Error("connection multiplexer stopped", zap.Error(e)) } }()
+				listener = httpListener
+			}
+{% endif %}			l.Info("HTTP server listening", zap.String("address", s.Addr))
+			go func() { if e := s.Serve(listener); e != nil && !errors.Is(e, http.ErrServerClosed) { l.Error("HTTP server stopped", zap.Error(e)) } }()
 			return nil
 		},
 		OnStop: func(ctx context.Context) error {
-			logger.Info("shutting down HTTP server")
-			if err := server.Shutdown(ctx); err != nil { return fmt.Errorf("shutdown HTTP server: %w", err) }
-			return nil
+			err := s.Shutdown(ctx)
+{% if grpc == "classic" %}			if rpc != nil && cfg.GRPC.Enabled { rpc.Stop() }
+{% endif %}			return err
 		},
 	})
 }

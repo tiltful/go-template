@@ -9,6 +9,9 @@ import (
 {% if architecture == "ddd" %}	"{{ module_path }}/internal/application"
 {% endif %}
 	"{{ module_path }}/internal/config"
+{% if grpc == "connect" %} "{{ module_path }}/internal/grpcserver"
+{% endif %}{% if observability == "otel" %} "{{ module_path }}/internal/observability"
+{% endif %}
 )
 
 func TestRouterEndpoints(t *testing.T) {
@@ -16,7 +19,7 @@ func TestRouterEndpoints(t *testing.T) {
 		Environment: "test",
 		HTTP: config.HTTPConfig{Host: "127.0.0.1", Port: 3000},
 	}
-	router := NewRouter(cfg, zap.NewNop(){% if architecture == "ddd" %}, application.NewGreetingUseCase(){% endif %})
+	router := NewRouter(cfg, zap.NewNop(){% if architecture == "ddd" %}, application.NewGreetingUseCase(){% endif %}{% if grpc == "connect" %}, grpcserver.NewService({% if architecture == "ddd" %}application.NewGreetingUseCase(){% endif %}){% endif %}{% if observability == "otel" %}, &observability.Telemetry{Metrics:http.NotFoundHandler()}{% endif %})
 	for _, path := range []string{"/healthz", "/readyz", "/api/v1/hello"} {
 		t.Run(path, func(t *testing.T) {
 			request := httptest.NewRequest(http.MethodGet, path, nil)

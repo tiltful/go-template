@@ -9,3 +9,8 @@ go = "1.27.5"
 "aqua:orhun/git-cliff" = "2.10.1"
 {% if database == "sqlc" %}"aqua:sqlc-dev/sqlc" = "1.31.1"
 {% endif %}
+{% if grpc != "none" %}"aqua:bufbuild/buf" = "1.61.0"
+"go:google.golang.org/protobuf/cmd/protoc-gen-go" = "1.36.11"
+{% if grpc == "classic" %}"go:google.golang.org/grpc/cmd/protoc-gen-go-grpc" = "1.5.1"
+{% elif grpc == "connect" %}"go:connectrpc.com/connect/cmd/protoc-gen-connect-go" = "1.18.1"
+{% endif %}{% endif %}

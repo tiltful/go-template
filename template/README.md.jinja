@@ -10,7 +10,8 @@ A Go application generated from [Tilt's go-template](https://github.com/tiltful/
 ## Getting started
 
 ```sh
-go mod tidy
+{% if grpc != "none" %}task proto:generate
+{% endif %}go mod tidy
 go test ./...
 go run ./cmd/app
 ```
@@ -23,6 +24,12 @@ Configuration is loaded once before Fx starts. Environment variables override YA
 
 - Copy `.env.example` to `.env` for local development.
 - Set `APP_CONFIG` to load a YAML file.
+{% if grpc != "none" %}
+- Set `APP_GRPC_ENABLED=false` to disable the selected RPC endpoint at runtime.
+{% endif %}{% if observability == "otel" %}
+- Set `APP_TELEMETRY_ENABLED=false` to disable OTLP trace export; `/metrics` remains available.
+- Set `APP_TELEMETRY_OTLP_ENDPOINT` to the Collector's OTLP gRPC address.
+{% endif %}
 - Use `APP_HTTP_PORT`, `APP_LOGGING_LEVEL`, etc. to override individual values.
 {% if database != "none" %}
 - Set **`APP_DATABASE_DSN`** to a PostgreSQL connection string. Startup fails if it is missing or the database cannot be reached.
@@ -74,3 +81,8 @@ task sbom
 ```
 
 Use `mise install` to install the pinned local toolchain. See [CONTRIBUTING.md](CONTRIBUTING.md) for workflow and commit conventions.
+
+
+## RPC and observability
+
+Choose `grpc=classic` for native gRPC over HTTP/2 (multiplexed with HTTP/1.1 on the same cleartext listener) or `grpc=connect` for Connect-Go clients. Generate stubs with `task proto:generate`. For production TLS, terminate TLS at a reverse proxy in front of the shared listener. Choose `observability=otel` for OpenTelemetry traces and Prometheus metrics at `/metrics`. {% if observability == "otel" %}Start the local stack with `docker compose -f docker-compose.observability.yml up -d`; Grafana: http://localhost:3001, Prometheus: http://localhost:9090, Tempo: http://localhost:3200.{% endif %}

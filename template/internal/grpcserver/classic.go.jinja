@@ -1,0 +1,24 @@
+{% if grpc == "classic" %}package grpcserver
+import (
+	"net"
+
+	greetingv1 "{{ module_path }}/gen/greeting/v1"
+	"{{ module_path }}/internal/config"
+{% if observability == "otel" %}	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
+{% endif %}	"google.golang.org/grpc"
+	"google.golang.org/grpc/reflection"
+)
+type Server struct { server *grpc.Server }
+func New(cfg config.Config, svc *Service) *Server {
+	opts := []grpc.ServerOption{}
+{% if observability == "otel" %}	opts = append(opts, grpc.StatsHandler(otelgrpc.NewServerHandler()))
+{% endif %}	s := grpc.NewServer(opts...)
+	greetingv1.RegisterGreetingServiceServer(s, svc)
+	if cfg.Environment != "production" { reflection.Register(s) }
+	return &Server{server: s}
+}
+func (s *Server) Serve(l net.Listener) error { return s.server.Serve(l) }
+func (s *Server) Stop() { s.server.GracefulStop() }
+{% else %}// Package grpcserver contains optional RPC adapters.
+package grpcserver
+{% endif %}

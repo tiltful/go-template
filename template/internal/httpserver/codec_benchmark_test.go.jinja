@@ -50,4 +50,6 @@ func BenchmarkGinJSONDecode(b *testing.B) {
 		if response.Code != http.StatusNoContent { b.Fatalf("status = %d", response.Code) }
 	}
 }
+{% else %}// Optional Gin benchmark is omitted for net/http.
+package httpserver
 {% endif %}

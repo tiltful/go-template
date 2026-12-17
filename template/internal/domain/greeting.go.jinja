@@ -14,4 +14,6 @@ func NewGreeting(message string) Greeting {
 func (g Greeting) Message() string {
 	return g.message
 }
+{% else %}// Package domain contains optional DDD types.
+package domain
 {% endif %}

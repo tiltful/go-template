@@ -6,6 +6,9 @@ import (
 	"{{ module_path }}/internal/config"
 	"{{ module_path }}/internal/httpserver"
 	"{{ module_path }}/internal/logging"
+{% if grpc != "none" %} "{{ module_path }}/internal/grpcserver"
+{% endif %}{% if observability == "otel" %} "{{ module_path }}/internal/observability"
+{% endif %}
 {% if database != "none" %}	"{{ module_path }}/internal/storage"
 {% endif %}	"go.uber.org/fx"
 	"go.uber.org/fx/fxevent"
@@ -20,6 +23,10 @@ func New() *fx.App {
 			logging.New,
 			httpserver.NewRouter,
 			httpserver.NewServer,
+{% if grpc != "none" %} grpcserver.NewService,
+{% if grpc == "classic" %} grpcserver.New,
+{% endif %}{% endif %}{% if observability == "otel" %} observability.New,
+{% endif %}
 {% if database == "gorm" %}			storage.NewGORM,
 {% elif database == "sqlx" %}			storage.NewSQLX,
 {% elif database == "sqlc" %}			storage.NewPool,
@@ -30,6 +37,8 @@ func New() *fx.App {
 {% elif database == "sqlx" %}			storage.RegisterSQLXLifecycle,
 {% elif database == "sqlc" %}			storage.RegisterPoolLifecycle,
 {% endif %}			httpserver.RegisterLifecycle,
+{% if observability == "otel" %} observability.RegisterLifecycle,
+{% endif %}
 		),
 		fx.WithLogger(func(logger *zap.Logger) fxevent.Logger {
 			return &fxevent.ZapLogger{Logger: logger}

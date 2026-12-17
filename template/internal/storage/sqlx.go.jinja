@@ -37,4 +37,6 @@ func RegisterSQLXLifecycle(lc fx.Lifecycle, db *sqlx.DB) {
 		},
 	})
 }
+{% else %}// Package storage contains optional database adapters.
+package storage
 {% endif %}
