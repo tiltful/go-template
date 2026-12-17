@@ -81,6 +81,7 @@ jobs:
       - name: Test generated project
         working-directory: generated
         run: |
+          go mod tidy
           go test ./...
           go build ./cmd/app
 
