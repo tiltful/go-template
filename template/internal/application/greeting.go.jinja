@@ -1,0 +1,17 @@
+{% if architecture == "ddd" %}package application
+
+import "{{ module_path }}/internal/domain"
+
+// GreetingUseCase coordinates the greeting use case.
+type GreetingUseCase struct{}
+
+// NewGreetingUseCase constructs the greeting use case.
+func NewGreetingUseCase() *GreetingUseCase {
+	return &GreetingUseCase{}
+}
+
+// Execute creates the greeting returned by the HTTP adapter.
+func (uc *GreetingUseCase) Execute() domain.Greeting {
+	return domain.NewGreeting("hello, world")
+}
+{% endif %}

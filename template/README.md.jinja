@@ -53,13 +53,14 @@ The generated package is `{{ module_path }}/internal/storage/sqlc`. Construct qu
 ## Architecture
 
 {% if architecture == "ddd" %}
-The DDD option is a lightweight starting layout, not a prebuilt domain model:
+The DDD option includes a small vertical slice you can extend:
 
-- `internal/domain`: domain model and invariants.
-- `internal/application`: use cases and ports.
-- `internal/infrastructure`: adapters and integrations.
+- `internal/domain`: a `Greeting` value object with an explicit constructor.
+- `internal/application`: a `GreetingUseCase` that creates the domain value.
+- `internal/infrastructure`: the place for external adapters and integrations as the project grows.
+- `internal/httpserver`: the HTTP adapter depends on the application use case, not on domain internals.
 
-Keep framework and database dependencies at the edges. Add domain abstractions only when the project has real domain rules.
+The `GET /api/v1/hello` endpoint is wired through Fx to demonstrate the dependency direction. Replace this example with real domain rules and use cases; it is intentionally small, not a complete domain model.
 {% else %}
 The project starts as a small modular application. Add packages when a real boundary appears; avoid speculative layers.
 {% endif %}

@@ -19,6 +19,20 @@ concurrency:
 jobs:
   generate:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_DB: ci_sample
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d ci_sample"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     strategy:
       fail-fast: false
       max-parallel: 4
@@ -53,8 +67,84 @@ jobs:
       - name: Generate project
         run: copier copy --defaults --trust --data-file /tmp/copier-answers.yml . ./generated
 
+      - name: Generate sqlc code
+        if: matrix.database == 'sqlc'
+        working-directory: generated
+        run: |
+          curl --fail --silent --show-error --location \
+            https://github.com/sqlc-dev/sqlc/releases/download/v1.31.1/sqlc_1.31.1_linux_amd64.tar.gz \
+            --output /tmp/sqlc.tar.gz
+          echo "497ae4fcdfa64c5b0c311ffe4c2bd991e43991e82e5367792ed78bc2dca27354  /tmp/sqlc.tar.gz" | sha256sum --check
+          sudo tar -xzf /tmp/sqlc.tar.gz -C /usr/local/bin sqlc
+          sqlc generate
+
       - name: Test generated project
         working-directory: generated
         run: |
           go test ./...
           go build ./cmd/app
+
+      - name: Verify application lifecycle and HTTP endpoints
+        working-directory: generated
+        env:
+          APP_DATABASE_DSN: postgres://postgres:postgres@localhost:5432/ci_sample?sslmode=disable
+        run: |
+          if [ "${{ matrix.database }}" = "none" ]; then
+            unset APP_DATABASE_DSN
+          fi
+
+          go build -o /tmp/ci-sample ./cmd/app
+          /tmp/ci-sample > /tmp/ci-sample.log 2>&1 &
+          app_pid=$!
+          trap 'kill "$app_pid" 2>/dev/null || true; wait "$app_pid" 2>/dev/null || true' EXIT
+
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:3000/healthz >/dev/null; then
+              break
+            fi
+            if ! kill -0 "$app_pid" 2>/dev/null; then
+              cat /tmp/ci-sample.log
+              exit 1
+            fi
+            sleep 2
+          done
+
+          curl --fail --silent http://127.0.0.1:3000/healthz
+          curl --fail --silent http://127.0.0.1:3000/readyz
+          curl --fail --silent http://127.0.0.1:3000/api/v1/hello
+
+      - name: Build generated Docker image
+        working-directory: generated
+        run: docker build --tag ci-sample:ci .
+
+      - name: Run generated Docker image
+        env:
+          APP_DATABASE_DSN: postgres://postgres:postgres@127.0.0.1:5432/ci_sample?sslmode=disable
+        run: |
+          cleanup() {
+            docker rm --force ci-sample >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+
+          if [ "${{ matrix.database }}" = "none" ]; then
+            docker run --detach --network host --name ci-sample ci-sample:ci
+          else
+            docker run --detach --network host --name ci-sample \
+              --env APP_DATABASE_DSN ci-sample:ci
+          fi
+
+          
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:3000/healthz >/dev/null; then
+              break
+            fi
+            if [ "$(docker inspect --format='{{.State.Running}}' ci-sample 2>/dev/null)" != "true" ]; then
+              docker logs ci-sample
+              exit 1
+            fi
+            sleep 2
+          done
+
+          curl --fail --silent http://127.0.0.1:3000/healthz
+          curl --fail --silent http://127.0.0.1:3000/readyz
+          curl --fail --silent http://127.0.0.1:3000/api/v1/hello

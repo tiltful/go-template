@@ -1,0 +1,17 @@
+{% if architecture == "ddd" %}package domain
+
+// Greeting is a domain value representing a greeting message.
+type Greeting struct {
+	message string
+}
+
+// NewGreeting creates a greeting with the supplied message.
+func NewGreeting(message string) Greeting {
+	return Greeting{message: message}
+}
+
+// Message returns the greeting text.
+func (g Greeting) Message() string {
+	return g.message
+}
+{% endif %}
