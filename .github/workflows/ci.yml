@@ -37,8 +37,11 @@ jobs:
             exit 1
           fi
 
-      - name: Resolve Go module graph
-        run: go mod tidy
+      - name: Verify Go module graph
+        run: |
+          go mod tidy
+          test -s go.sum
+          git diff --exit-code -- go.mod go.sum
 
       - name: Lint
         run: golangci-lint run
@@ -72,6 +75,12 @@ jobs:
         with:
           version: v2.11.2
           args: check
+
+      - name: Build release snapshot
+        uses: goreleaser/goreleaser-action@v7
+        with:
+          version: v2.11.2
+          args: release --snapshot --clean
 
       - name: Generate SBOM
         uses: anchore/sbom-action@v0
