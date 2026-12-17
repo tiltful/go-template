@@ -67,6 +67,13 @@ jobs:
       - name: Generate project
         run: copier copy --defaults --trust --data-file /tmp/copier-answers.yml . ./generated
 
+      - name: Generate sqlc code
+        if: matrix.database == 'sqlc'
+        working-directory: generated
+        run: |
+          go install github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1
+          sqlc generate
+
       - name: Test generated project
         working-directory: generated
         run: |
