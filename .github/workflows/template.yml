@@ -71,7 +71,11 @@ jobs:
         if: matrix.database == 'sqlc'
         working-directory: generated
         run: |
-          go install github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1
+          curl --fail --silent --show-error --location \
+            https://github.com/sqlc-dev/sqlc/releases/download/v1.31.1/sqlc_1.31.1_linux_amd64.tar.gz \
+            --output /tmp/sqlc.tar.gz
+          echo "497ae4fcdfa64c5b0c311ffe4c2bd991e43991e82e5367792ed78bc2dca27354  /tmp/sqlc.tar.gz" | sha256sum --check
+          sudo tar -xzf /tmp/sqlc.tar.gz -C /usr/local/bin sqlc
           sqlc generate
 
       - name: Test generated project
