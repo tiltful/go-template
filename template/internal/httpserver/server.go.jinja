@@ -7,7 +7,8 @@ import (
 	"net/http"
 
 	"{{ module_path }}/internal/config"
-{% if grpc == "classic" %}	"{{ module_path }}/internal/grpcserver"
+{% if grpc == "classic" %}
+	"{{ module_path }}/internal/grpcserver"
 
 	"github.com/soheilhy/cmux"
 {% endif %}	"go.uber.org/fx"
@@ -19,17 +20,19 @@ func NewServer(cfg config.Config, h http.Handler) *http.Server {
 
 func RegisterLifecycle(lc fx.Lifecycle, cfg config.Config, s *http.Server, l *zap.Logger{% if grpc == "classic" %}, rpc *grpcserver.Server{% endif %}) {
 	var listener net.Listener
-	lc.Append(fx.Hook{
+{% if grpc == "classic" %}	var baseListener net.Listener
+{% endif %}	lc.Append(fx.Hook{
 		OnStart: func(context.Context) error {
 			var err error
 			listener, err = net.Listen("tcp", s.Addr)
 			if err != nil { return fmt.Errorf("listen on %s: %w", s.Addr, err) }
-{% if grpc == "classic" %}			if rpc != nil && cfg.GRPC.Enabled {
-				m := cmux.New(listener)
+{% if grpc == "classic" %}			baseListener = listener
+			if rpc != nil && cfg.GRPC.Enabled {
+				m := cmux.New(baseListener)
 				grpcListener := m.Match(cmux.HTTP2())
 				httpListener := m.Match(cmux.HTTP1Fast())
 				go func() { if e := rpc.Serve(grpcListener); e != nil { l.Error("gRPC server stopped", zap.Error(e)) } }()
-				go func() { if e := m.Serve(); e != nil { l.Error("connection multiplexer stopped", zap.Error(e)) } }()
+				go func() { if e := m.Serve(); e != nil && !errors.Is(e, net.ErrClosed) { l.Error("connection multiplexer stopped", zap.Error(e)) } }()
 				listener = httpListener
 			}
 {% endif %}			l.Info("HTTP server listening", zap.String("address", s.Addr))
@@ -38,7 +41,12 @@ func RegisterLifecycle(lc fx.Lifecycle, cfg config.Config, s *http.Server, l *za
 		},
 		OnStop: func(ctx context.Context) error {
 			err := s.Shutdown(ctx)
-{% if grpc == "classic" %}			if rpc != nil && cfg.GRPC.Enabled { rpc.Stop() }
+{% if grpc == "classic" %}			if rpc != nil && cfg.GRPC.Enabled {
+				rpc.Stop()
+				if closeErr := baseListener.Close(); closeErr != nil && !errors.Is(closeErr, net.ErrClosed) {
+					err = errors.Join(err, fmt.Errorf("close connection multiplexer listener: %w", closeErr))
+				}
+			}
 {% endif %}			return err
 		},
 	})
