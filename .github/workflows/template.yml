@@ -201,3 +201,97 @@ jobs:
           go mod tidy
           go test ./...
           go build ./cmd/app
+
+  observability-stack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.27.5'
+          cache: false
+
+      - uses: astral-sh/setup-uv@v10.4.2
+
+      - name: Install Copier
+        run: uv tool install copier
+
+      - name: Generate observability project
+        run: |
+          cat > /tmp/answers.yml <<EOF
+          project_name: telemetry-sample
+          module_path: example.com/telemetry-sample
+          architecture: modular
+          http_framework: stdlib
+          database: none
+          grpc: none
+          observability: otel
+          EOF
+          copier copy --defaults --trust --vcs-ref HEAD --data-file /tmp/answers.yml . ./generated
+
+      - name: Build and test generated project
+        working-directory: generated
+        run: |
+          go mod tidy
+          go test ./...
+          go build -o /tmp/telemetry-sample ./cmd/app
+
+      - name: Run observability stack integration test
+        env:
+          APP_TELEMETRY_ENABLED: "true"
+          APP_TELEMETRY_OTLP_ENDPOINT: "127.0.0.1:4317"
+        run: |
+          compose_file="generated/docker-compose.observability.yml"
+          cleanup() {
+            if [ -n "${app_pid:-}" ]; then
+              kill "$app_pid" 2>/dev/null || true
+              wait "$app_pid" 2>/dev/null || true
+            fi
+            docker compose --file "$compose_file" down --volumes --remove-orphans
+          }
+          trap cleanup EXIT
+
+          docker compose --file "$compose_file" up --detach
+
+          /tmp/telemetry-sample > /tmp/telemetry-sample.log 2>&1 &
+          app_pid=$!
+
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:3000/healthz >/dev/null; then
+              break
+            fi
+            if ! kill -0 "$app_pid" 2>/dev/null; then
+              cat /tmp/telemetry-sample.log
+              docker compose --file "$compose_file" logs
+              exit 1
+            fi
+            sleep 2
+          done
+
+          curl --fail --silent http://127.0.0.1:3000/healthz
+          curl --fail --silent http://127.0.0.1:3000/api/v1/hello
+          curl --fail --silent http://127.0.0.1:3000/metrics | grep --quiet "http_server_request_duration"
+
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:3200/ready >/dev/null &&
+               curl --fail --silent http://127.0.0.1:9090/-/ready >/dev/null &&
+               curl --fail --silent http://127.0.0.1:3001/api/health >/dev/null; then
+              break
+            fi
+            sleep 2
+          done
+
+          curl --fail --silent http://127.0.0.1:3200/ready
+          curl --fail --silent http://127.0.0.1:9090/-/ready
+          curl --fail --silent http://127.0.0.1:3001/api/health
+
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent "http://127.0.0.1:9090/api/v1/query?query=up" | grep --quiet '"value".*"1"'; then
+              exit 0
+            fi
+            sleep 2
+          done
+
+          docker compose --file "$compose_file" logs
+          exit 1
