@@ -56,5 +56,5 @@ observability:
   default: none
 
 _tasks:
-  - "go mod download"
+  - "{% if grpc == 'none' %}go mod tidy{% else %}go mod download{% endif %}"
   - "gofmt -w ."
