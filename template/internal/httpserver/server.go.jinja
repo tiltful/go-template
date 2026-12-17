@@ -42,7 +42,7 @@ func RegisterLifecycle(lc fx.Lifecycle, cfg config.Config, s *http.Server, l *za
 		OnStop: func(ctx context.Context) error {
 			err := s.Shutdown(ctx)
 {% if grpc == "classic" %}			if rpc != nil && cfg.GRPC.Enabled {
-				rpc.Stop()
+				rpc.Stop(ctx)
 				if closeErr := baseListener.Close(); closeErr != nil && !errors.Is(closeErr, net.ErrClosed) {
 					err = errors.Join(err, fmt.Errorf("close connection multiplexer listener: %w", closeErr))
 				}
