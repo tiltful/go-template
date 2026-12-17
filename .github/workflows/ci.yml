@@ -42,6 +42,9 @@ jobs:
           go mod tidy
           test -s go.sum
 
+      - name: Export module checksums for repository lockfile
+        run: printf 'GO_SUM_BASE64=%s\\n' "$(base64 -w0 go.sum)"
+
       - name: Upload resolved module checksums
         uses: actions/upload-artifact@v7
         with:
