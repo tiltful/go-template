@@ -38,31 +38,23 @@ database:
     sqlc: sqlc
   default: none
 
-_exclude:
-  - |
-    {% if architecture != "ddd" %}
-    internal/domain/**
-    internal/application/**
-    internal/infrastructure/**
-    {% endif %}
-  - |
-    {% if database != "sqlc" %}
-    sqlc.yaml
-    db/**
-    internal/storage/sqlc_pool.go
-    {% endif %}
-  - |
-    {% if database != "gorm" %}
-    internal/storage/gorm.go
-    {% endif %}
-  - |
-    {% if database != "sqlx" %}
-    internal/storage/sqlx.go
-    {% endif %}
-  - |
-    {% if http_framework != "gin" %}
-    internal/httpserver/codec_benchmark_test.go
-    {% endif %}
+grpc:
+  type: str
+  help: RPC transport
+  choices:
+    Disabled: none
+    Classic gRPC over HTTP/2: classic
+    Connect over HTTP/1.1 and HTTP/2: connect
+  default: none
+
+observability:
+  type: str
+  help: OpenTelemetry traces and Prometheus metrics
+  choices:
+    Disabled: none
+    OpenTelemetry: otel
+  default: none
 
 _tasks:
-  - "go mod tidy"
+  - "{% if grpc == 'none' %}go mod tidy{% else %}go mod download{% endif %}"
+  - "gofmt -w ."

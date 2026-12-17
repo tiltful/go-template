@@ -23,6 +23,8 @@ func Load() (Config, error) {
 		"http.read_timeout": "5s", "http.write_timeout": "10s", "http.idle_timeout": "60s",
 		"logging.level": "debug", "logging.encoding": "console",
 {% if database != "none" %}		"database.dsn": "",
+{% endif %}{% if grpc != "none" %}		"grpc.enabled": true,
+{% endif %}{% if observability == "otel" %}		"telemetry.enabled": true, "telemetry.otlp_endpoint": "localhost:4317",
 {% endif %}	}
 	for key, value := range defaults {
 		v.SetDefault(key, value)

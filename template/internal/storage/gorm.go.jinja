@@ -44,4 +44,6 @@ func RegisterGORMLifecycle(lc fx.Lifecycle, db *gorm.DB) error {
 	})
 	return nil
 }
+{% else %}// Package storage contains optional database adapters.
+package storage
 {% endif %}

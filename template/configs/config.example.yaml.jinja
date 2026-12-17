@@ -14,4 +14,11 @@ logging:
 {% if database != "none" %}
 database:
   dsn: postgres://postgres:postgres@localhost:5432/{{ project_name|lower|replace(' ', '_') }}?sslmode=disable
+{% endif %}{% if grpc != "none" %}
+grpc:
+  enabled: true
+{% endif %}{% if observability == "otel" %}
+telemetry:
+  enabled: true
+  otlp_endpoint: localhost:4317
 {% endif %}

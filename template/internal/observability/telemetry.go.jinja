@@ -1,0 +1,54 @@
+{% if observability == "otel" %}package observability
+import (
+	"context"
+	"fmt"
+	"net/http"
+
+	"{{ module_path }}/internal/config"
+
+	"github.com/prometheus/client_golang/prometheus/promhttp"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/propagation"
+	"go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc"
+	"go.opentelemetry.io/otel/exporters/prometheus"
+	"go.opentelemetry.io/otel/sdk/resource"
+	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
+	sdktrace "go.opentelemetry.io/otel/sdk/trace"
+	"go.opentelemetry.io/otel/semconv/v1.37.0"
+	"go.uber.org/fx"
+	"go.uber.org/zap"
+)
+type Telemetry struct {
+	Traces *sdktrace.TracerProvider
+	Meters *sdkmetric.MeterProvider
+	Metrics http.Handler
+}
+func New(cfg config.Config) (*Telemetry, error) {
+	res := resource.NewWithAttributes(semconv.SchemaURL, semconv.ServiceName(cfg.Name))
+	opts := []sdktrace.TracerProviderOption{sdktrace.WithResource(res)}
+	if cfg.Telemetry.Enabled {
+		exp, err := otlptracegrpc.New(context.Background(), otlptracegrpc.WithEndpoint(cfg.Telemetry.OTLPEndpoint), otlptracegrpc.WithInsecure())
+		if err != nil { return nil, fmt.Errorf("create OTLP exporter: %w", err) }
+		opts = append(opts, sdktrace.WithBatcher(exp))
+	}
+	traces := sdktrace.NewTracerProvider(opts...)
+	otel.SetTracerProvider(traces)
+	otel.SetTextMapPropagator(propagation.NewCompositeTextMapPropagator(propagation.TraceContext{}, propagation.Baggage{}))
+	prom, err := prometheus.New()
+	if err != nil { return nil, fmt.Errorf("create Prometheus exporter: %w", err) }
+	meters := sdkmetric.NewMeterProvider(sdkmetric.WithReader(prom))
+	otel.SetMeterProvider(meters)
+	return &Telemetry{Traces: traces, Meters: meters, Metrics: promhttp.Handler()}, nil
+}
+
+func RegisterLifecycle(lc fx.Lifecycle, t *Telemetry, logger *zap.Logger) {
+	lc.Append(fx.Hook{OnStop: func(ctx context.Context) error {
+		if err := t.Traces.Shutdown(ctx); err != nil { return err }
+		if err := t.Meters.Shutdown(ctx); err != nil { return err }
+		logger.Info("telemetry shut down")
+		return nil
+	}})
+}
+{% else %}// Package observability contains optional telemetry components.
+package observability
+{% endif %}

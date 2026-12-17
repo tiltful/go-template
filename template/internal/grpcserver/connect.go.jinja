@@ -1,0 +1,22 @@
+{% if grpc == "connect" %}package grpcserver
+import (
+	"context"
+	"net/http"
+
+	"connectrpc.com/connect"
+	greetingv1 "{{ module_path }}/gen/greeting/v1"
+	greetingv1connect "{{ module_path }}/gen/greeting/v1/greetingv1connect"
+)
+type connectService struct { svc *Service }
+func (s *connectService) SayHello(ctx context.Context, req *connect.Request[greetingv1.SayHelloRequest]) (*connect.Response[greetingv1.SayHelloResponse], error) {
+	out, err := s.svc.SayHello(ctx, req.Msg)
+	if err != nil { return nil, err }
+	return connect.NewResponse(out), nil
+}
+func ConnectHandler(svc *Service) http.Handler {
+	_, handler := greetingv1connect.NewGreetingServiceHandler(&connectService{svc: svc})
+	return handler
+}
+{% else %}// Package grpcserver contains optional RPC adapters.
+package grpcserver
+{% endif %}

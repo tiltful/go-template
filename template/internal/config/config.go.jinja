@@ -14,7 +14,9 @@ type Config struct {
 	Environment string        `mapstructure:"environment" validate:"required,oneof=development production test"`
 	HTTP        HTTPConfig    `mapstructure:"http" validate:"required"`
 	Logging     LoggingConfig `mapstructure:"logging" validate:"required"`
-{% if database != "none" %}	Database    DatabaseConfig `mapstructure:"database"`
+{% if database != "none" %}	Database DatabaseConfig `mapstructure:"database"`
+{% endif %}{% if grpc != "none" %}	GRPC GRPCConfig `mapstructure:"grpc"`
+{% endif %}{% if observability == "otel" %}	Telemetry TelemetryConfig `mapstructure:"telemetry"`
 {% endif %}}
 
 // HTTPConfig contains HTTP listener and timeout settings.
@@ -37,7 +39,11 @@ type DatabaseConfig struct {
 	DSN string `mapstructure:"dsn"`
 }
 {% endif %}
-// Validate checks configuration before application startup.
+{% if grpc != "none" %}// GRPCConfig controls the optional shared HTTP/2 gRPC listener.
+type GRPCConfig struct { Enabled bool `mapstructure:"enabled"` }
+{% endif %}{% if observability == "otel" %}// TelemetryConfig controls OpenTelemetry export.
+type TelemetryConfig struct { Enabled bool `mapstructure:"enabled"`; OTLPEndpoint string `mapstructure:"otlp_endpoint"` }
+{% endif %}// Validate checks configuration before application startup.
 func (c Config) Validate() error {
 	if err := validator.New().Struct(c); err != nil {
 		return fmt.Errorf("validate configuration: %w", err)

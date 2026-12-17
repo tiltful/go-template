@@ -1,0 +1,21 @@
+{% if grpc != "none" %}package grpcserver
+import (
+	"context"
+
+	greetingv1 "{{ module_path }}/gen/greeting/v1"
+{% if architecture == "ddd" %}	"{{ module_path }}/internal/application"
+{% endif %})
+type Service struct {
+{% if grpc == "classic" %}	greetingv1.UnimplementedGreetingServiceServer
+{% endif %}{% if architecture == "ddd" %}	useCase *application.GreetingUseCase
+{% endif %}}
+func NewService({% if architecture == "ddd" %}uc *application.GreetingUseCase{% endif %}) *Service { return &Service{{"{"}}{% if architecture == "ddd" %}useCase: uc{% endif %}{{"}"}} }
+func (s *Service) SayHello(_ context.Context, req *greetingv1.SayHelloRequest) (*greetingv1.SayHelloResponse, error) {
+	name := req.GetName()
+	if name == "" { name = "world" }
+{% if architecture == "ddd" %}	return &greetingv1.SayHelloResponse{Message: s.useCase.Execute().Message() + " to " + name}, nil
+{% else %}	return &greetingv1.SayHelloResponse{Message: "hello, " + name}, nil
+{% endif %}}
+{% else %}// Package grpcserver contains optional RPC adapters.
+package grpcserver
+{% endif %}

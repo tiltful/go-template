@@ -34,4 +34,6 @@ func RegisterPoolLifecycle(lc fx.Lifecycle, pool *pgxpool.Pool) {
 		},
 	})
 }
+{% else %}// Package storage contains optional database adapters.
+package storage
 {% endif %}

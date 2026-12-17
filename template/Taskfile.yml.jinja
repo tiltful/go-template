@@ -60,7 +60,15 @@ tasks:
     cmds:
       - sqlc generate
 {% endif %}
-  changelog:
+{% if grpc != "none" %}  proto:generate:
+    desc: Generate protobuf and RPC stubs
+    cmds:
+      - buf generate
+  proto:lint:
+    desc: Lint protobuf definitions
+    cmds:
+      - buf lint
+{% endif %}  changelog:
     desc: Generate the changelog from commit history
     cmds:
       - git-cliff --output CHANGELOG.md
