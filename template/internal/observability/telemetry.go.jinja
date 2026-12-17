@@ -8,6 +8,7 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/propagation"
 	"go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc"
 	"go.opentelemetry.io/otel/exporters/prometheus"
 	"go.opentelemetry.io/otel/sdk/resource"
@@ -32,6 +33,7 @@ func New(cfg config.Config) (*Telemetry, error) {
 	}
 	traces := sdktrace.NewTracerProvider(opts...)
 	otel.SetTracerProvider(traces)
+	otel.SetTextMapPropagator(propagation.NewCompositeTextMapPropagator(propagation.TraceContext{}, propagation.Baggage{}))
 	prom, err := prometheus.New()
 	if err != nil { return nil, fmt.Errorf("create Prometheus exporter: %w", err) }
 	meters := sdkmetric.NewMeterProvider(sdkmetric.WithReader(prom))
