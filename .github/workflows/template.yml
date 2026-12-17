@@ -117,14 +117,19 @@ jobs:
         env:
           APP_DATABASE_DSN: postgres://postgres:postgres@127.0.0.1:5432/ci_sample?sslmode=disable
         run: |
-          docker run --detach --rm --network host --name ci-sample \
-            --env APP_DATABASE_DSN ci-sample:ci
-
           cleanup() {
-            docker stop ci-sample >/dev/null 2>&1 || true
+            docker rm --force ci-sample >/dev/null 2>&1 || true
           }
           trap cleanup EXIT
 
+          if [ "${{ matrix.database }}" = "none" ]; then
+            docker run --detach --network host --name ci-sample ci-sample:ci
+          else
+            docker run --detach --network host --name ci-sample \
+              --env APP_DATABASE_DSN ci-sample:ci
+          fi
+
+          
           for attempt in $(seq 1 30); do
             if curl --fail --silent http://127.0.0.1:3000/healthz >/dev/null; then
               break
