@@ -67,6 +67,12 @@ jobs:
           files: coverage.out
           fail_ci_if_error: false
 
+      - name: Validate GoReleaser configuration
+        uses: goreleaser/goreleaser-action@v7
+        with:
+          version: v2.11.2
+          args: check
+
       - name: Generate SBOM
         uses: anchore/sbom-action@v0
         with:
