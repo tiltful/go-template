@@ -37,21 +37,11 @@ jobs:
             exit 1
           fi
 
-      - name: Resolve Go module graph
+      - name: Verify Go module graph
         run: |
           go mod tidy
           test -s go.sum
-
-      - name: Export module checksums for repository lockfile
-        run: printf 'GO_SUM_BASE64=%s\\n' "$(base64 -w0 go.sum)"
-
-      - name: Upload resolved module checksums
-        uses: actions/upload-artifact@v7
-        with:
-          name: go-module-checksums
-          path: go.sum
-          if-no-files-found: error
-          retention-days: 7
+          git diff --exit-code -- go.mod go.sum
 
       - name: Lint
         run: golangci-lint run
@@ -85,6 +75,12 @@ jobs:
         with:
           version: v2.11.2
           args: check
+
+      - name: Build release snapshot
+        uses: goreleaser/goreleaser-action@v7
+        with:
+          version: v2.11.2
+          args: release --snapshot --clean
 
       - name: Generate SBOM
         uses: anchore/sbom-action@v0
