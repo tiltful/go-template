@@ -38,7 +38,17 @@ jobs:
           fi
 
       - name: Resolve Go module graph
-        run: go mod tidy
+        run: |
+          go mod tidy
+          test -s go.sum
+
+      - name: Upload resolved module checksums
+        uses: actions/upload-artifact@v7
+        with:
+          name: go-module-checksums
+          path: go.sum
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Lint
         run: golangci-lint run
