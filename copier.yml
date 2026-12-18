@@ -10,7 +10,7 @@ project_name:
 module_path:
   type: str
   help: Go module path
-  default: "example.com/{{ _folder_name|lower|replace(' ', '-') }}"
+  default: "go.tilt.ninja/{{ _folder_name|lower|replace(' ', '-') }}"
 
 architecture:
   type: str
@@ -66,7 +66,7 @@ api_docs:
   default: false
 
 _tasks:
-  - "{% if grpc == 'none' %}go mod tidy{% else %}go mod download{% endif %}"
+  - "go mod download"
   - "{% if graphql %}go run github.com/99designs/gqlgen generate --config internal/graphql/gqlgen.yml{% endif %}"
   - "go mod tidy"
   - "gofmt -w ."

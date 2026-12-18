@@ -3,6 +3,8 @@
 A Go application generated from [Tilt's go-template](https://github.com/tiltful/go-template).
 
 - **Module:** `{{ module_path }}`
+
+The default module namespace is `go.tilt.ninja`. Override `module_path` when generating the project if you publish it under a different import path.
 - **Architecture:** {{ architecture }}
 - **HTTP:** {{ http_framework }}
 - **Database:** {{ database }}
@@ -61,7 +63,7 @@ The generated package is `{{ module_path }}/internal/storage/sqlc`. Construct qu
 
 ## GraphQL
 
-- GraphQL endpoint: `/graphql` (with `/query` as an alias) (HTTP GET/POST and WebSocket subscriptions using `graphql-transport-ws`).
+- GraphQL endpoint: `/graphql` (with `/query` as an alias), supporting HTTP GET/POST and WebSocket subscriptions using `graphql-transport-ws`.
 - GraphiQL: `/graphiql`.
 - The starter schema includes `Query.hello` and a cancellable `Subscription.heartbeat` example. Extend `internal/graphql/schema.graphqls` and its resolvers; Copier runs gqlgen during generation.
 {% endif %}{% if api_docs %}

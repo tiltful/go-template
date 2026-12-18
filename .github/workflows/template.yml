@@ -58,7 +58,7 @@ jobs:
         run: |
           cat > /tmp/copier-answers.yml <<EOF
           project_name: ci-sample
-          module_path: example.com/ci-sample
+          module_path: go.tilt.ninja/ci-sample
           architecture: ${{ matrix.architecture }}
           http_framework: ${{ matrix.http_framework }}
           database: ${{ matrix.database }}
@@ -183,7 +183,7 @@ jobs:
         run: |
           cat > /tmp/answers.yml <<EOF
           project_name: rpc-sample
-          module_path: example.com/rpc-sample
+          module_path: go.tilt.ninja/rpc-sample
           architecture: modular
           http_framework: ${{ matrix.http_framework }}
           database: none
@@ -221,7 +221,7 @@ jobs:
         run: |
           cat > /tmp/answers.yml <<EOF
           project_name: telemetry-sample
-          module_path: example.com/telemetry-sample
+          module_path: go.tilt.ninja/telemetry-sample
           architecture: modular
           http_framework: stdlib
           database: none
@@ -303,6 +303,7 @@ jobs:
       matrix:
         graphql: [false, true]
         api_docs: [false, true]
+        architecture: [modular, ddd]
         http_framework: [gin, stdlib]
     steps:
       - uses: actions/checkout@v7
@@ -317,8 +318,8 @@ jobs:
         run: |
           cat > /tmp/answers.yml <<EOF
           project_name: api-sample
-          module_path: example.com/api-sample
-          architecture: modular
+          module_path: go.tilt.ninja/api-sample
+          architecture: ${{ matrix.architecture }}
           http_framework: ${{ matrix.http_framework }}
           database: none
           grpc: none
@@ -331,6 +332,7 @@ jobs:
         working-directory: generated
         run: |
           go mod tidy
+          test "$(go list -m)" = "go.tilt.ninja/api-sample"
           go test ./...
           go build -o /tmp/api-sample ./cmd/app
       - name: Verify optional endpoints
