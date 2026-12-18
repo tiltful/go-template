@@ -2,11 +2,3 @@ package graph
 
 // Resolver is the root dependency container for GraphQL resolvers.
 type Resolver struct{}
-
-func (r *Resolver) Query() QueryResolver {
-	return &queryResolver{r}
-}
-
-func (r *Resolver) Subscription() SubscriptionResolver {
-	return &subscriptionResolver{r}
-}
