@@ -27,7 +27,7 @@ Generate a project interactively:
 copier copy gh:tiltful/go-template ./my-project
 ```
 
-Copier asks for the project name, Go module path, architecture, HTTP stack and database access layer. The generated project is independent of this repository and records its template answers in `.copier-answers.yml`.
+Copier asks for the project name, Go module path, architecture, HTTP stack, database access layer and optional integrations. The default Go module path is `go.tilt.ninja/<project-name>`; override it when publishing under another namespace. The generated project is independent of this repository and records its template answers in `.copier-answers.yml`.
 
 To use a specific template release:
 
@@ -48,6 +48,10 @@ copier update
 | Architecture | Modular, DDD starter layout | Modular |
 | REST | Gin, standard library `net/http` | Gin |
 | PostgreSQL access | None, GORM, sqlx, sqlc | None |
+| RPC | Disabled, classic gRPC, Connect | Disabled |
+| Observability | Disabled, OpenTelemetry + Prometheus | Disabled |
+| GraphQL | Disabled, gqlgen + GraphiQL + WebSocket subscriptions | Disabled |
+| API reference | Disabled, OpenAPI 3.1 + Scalar | Disabled |
 
 ### Database choices
 
@@ -57,7 +61,13 @@ copier update
 | **sqlx** | Thin extensions to `database/sql`, named queries and struct scanning | Explicit SQL without code generation |
 | **sqlc** | Generates type-safe Go code from handwritten SQL | SQL-first applications where query control and compile-time types matter |
 
-These are mutually exclusive generator choices. The template does not install all three. The selected database is registered with Fx: connections are verified during startup and closed during shutdown. sqlc includes a starter schema/query set, a managed pgx pool and a `task db:generate` task.
+Database choices are mutually exclusive: the template does not install all three. The selected database is registered with Fx: connections are verified during startup and closed during shutdown. sqlc includes a starter schema/query set, a managed pgx pool and a `task db:generate` task.
+
+### Optional API surfaces
+
+- **GraphQL** uses gqlgen and exposes `/graphql`, GraphiQL at `/graphiql`, and WebSocket subscriptions. It is generated only when selected.
+- **API documentation** uses Huma to generate an OpenAPI 3.1 document at `/openapi.json` and serves the interactive Scalar reference at `/docs`.
+- GraphQL and API documentation can be enabled independently or together. Disabled integrations add neither their dependencies nor their compiled source files.
 
 ## 🏗️ Design principles
 

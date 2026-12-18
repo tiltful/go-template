@@ -100,6 +100,8 @@ task sbom
 Use `mise install` to install the pinned local toolchain. See [CONTRIBUTING.md](CONTRIBUTING.md) for workflow and commit conventions.
 
 
+{% if grpc != "none" or observability == "otel" %}
 ## RPC and observability
 
-Choose `grpc=classic` for native gRPC over HTTP/2 (multiplexed with HTTP/1.1 on the same cleartext listener) or `grpc=connect` for Connect-Go clients. Generate stubs with `task proto:generate`. For production TLS, terminate TLS at a reverse proxy in front of the shared listener. Choose `observability=otel` for OpenTelemetry traces and Prometheus metrics at `/metrics`. {% if observability == "otel" %}Start the local stack with `docker compose -f docker-compose.observability.yml up -d`; Grafana: http://localhost:3001, Prometheus: http://localhost:9090, Tempo: http://localhost:3200.{% endif %}
+{% if grpc == "classic" %}Native gRPC runs over HTTP/2 and is multiplexed with HTTP/1.1 on the same cleartext listener.{% elif grpc == "connect" %}Connect-Go clients use the Connect transport over the HTTP listener.{% endif %}{% if grpc != "none" %} Generate stubs with `task proto:generate`. For production TLS, terminate TLS at a reverse proxy in front of the listener.{% endif %}{% if observability == "otel" %} OpenTelemetry traces and Prometheus metrics are available at `/metrics`. Start the local stack with `docker compose -f docker-compose.observability.yml up -d`; Grafana: http://localhost:3001, Prometheus: http://localhost:9090, Tempo: http://localhost:3200.{% endif %}
+{% endif %}
