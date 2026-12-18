@@ -2,6 +2,16 @@ _subdirectory: template
 _min_copier_version: "9.0.0"
 _answers_file: .copier-answers.yml
 
+_exclude:
+  - |
+    {% if not graphql %}
+    /internal/graphql/
+    /internal/graphqlserver/
+    {% endif %}
+    {% if not api_docs %}
+    /internal/httpserver/api_docs.go
+    {% endif %}
+
 project_name:
   type: str
   help: Human-readable project name
