@@ -66,6 +66,7 @@ api_docs:
   default: false
 
 _tasks:
+  - "{% if grpc == 'none' %}go mod tidy{% else %}go mod download{% endif %}"
   - "{% if graphql %}go run -mod=mod github.com/99designs/gqlgen generate --config internal/graphql/gqlgen.yml{% else %}echo 'GraphQL generation disabled'{% endif %}"
-  - "go mod tidy"
+  - "{% if grpc == 'none' %}go mod tidy{% else %}echo 'Generate RPC stubs with task proto:generate, then run go mod tidy'{% endif %}"
   - "gofmt -w ."
