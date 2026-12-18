@@ -1,4 +1,5 @@
 {% if http_framework == "gin" %}package httpserver
+
 import (
 {% if architecture == "ddd" %}	"{{ module_path }}/internal/application"
 {% endif %}
@@ -9,13 +10,25 @@ import (
 	"go.uber.org/zap"
 	"{{ module_path }}/internal/config"
 {% if grpc == "connect" %}	"{{ module_path }}/internal/grpcserver"
+{% endif %}{% if graphql %}	"{{ module_path }}/internal/graphqlserver"
 {% endif %}{% if observability == "otel" %}	"{{ module_path }}/internal/observability"
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 	"go.opentelemetry.io/otel/trace"
 {% endif %}
 )
-func NewRouter(cfg config.Config, logger *zap.Logger{% if architecture == "ddd" %}, greeting *application.GreetingUseCase{% endif %}{% if grpc == "connect" %}, rpc *grpcserver.Service{% endif %}{% if observability == "otel" %}, telemetry *observability.Telemetry{% endif %}{% if graphql %}, gql *graphqlserver.Handler{% endif %}) http.Handler {
-	if cfg.Environment == "production" { gin.SetMode(gin.ReleaseMode) }
+
+func NewRouter(
+	cfg config.Config,
+	logger *zap.Logger,
+{% if architecture == "ddd" %}	greeting *application.GreetingUseCase,
+{% endif %}{% if grpc == "connect" %}	rpc *grpcserver.Service,
+{% endif %}{% if graphql %}	gql *graphqlserver.Handler,
+{% endif %}{% if observability == "otel" %}	telemetry *observability.Telemetry,
+{% endif %}
+) http.Handler {
+	if cfg.Environment == "production" {
+		gin.SetMode(gin.ReleaseMode)
+	}
 	router := gin.New()
 	router.Use(
 		gin.CustomRecovery(func(c *gin.Context, recovered any) {
@@ -38,13 +51,21 @@ func NewRouter(cfg config.Config, logger *zap.Logger{% if architecture == "ddd" 
 	)
 	router.GET("/healthz", func(c *gin.Context) { c.JSON(http.StatusOK, gin.H{"status": "ok"}) })
 	router.GET("/readyz", func(c *gin.Context) { c.JSON(http.StatusOK, gin.H{"status": "ready"}) })
-{% if grpc == "connect" %}	if cfg.GRPC.Enabled { router.Any("/greeting.v1.GreetingService/*rpc", gin.WrapH(grpcserver.ConnectHandler(rpc))) }
-{% endif %}	router.GET("/api/v1/hello", func(c *gin.Context) { c.JSON(http.StatusOK, gin.H{"message": {% if architecture == "ddd" %}greeting.Execute().Message(){% else %}"hello, world"{% endif %}}) })
-{% if observability == "otel" %}	router.GET("/metrics", gin.WrapH(telemetry.Metrics))
+{% if grpc == "connect" %}	if cfg.GRPC.Enabled {
+		router.Any("/greeting.v1.GreetingService/*rpc", gin.WrapH(grpcserver.ConnectHandler(rpc)))
+	}
+{% endif %}{% if graphql %}	router.Any("/query", gin.WrapH(gql.Query))
+	router.GET("/graphiql", gin.WrapH(gql.Playground))
+{% endif %}{% if api_docs %}	registerAPI(router, func() string { return {% if architecture == "ddd" %}greeting.Execute().Message(){% else %}"hello, world"{% endif %} })
+{% else %}	router.GET("/api/v1/hello", func(c *gin.Context) {
+		c.JSON(http.StatusOK, gin.H{"message": {% if architecture == "ddd" %}greeting.Execute().Message(){% else %}"hello, world"{% endif %}})
+	})
+{% endif %}{% if observability == "otel" %}	router.GET("/metrics", gin.WrapH(telemetry.Metrics))
 	return otelhttp.NewHandler(router, "http.server")
 {% else %}	return router
 {% endif %}}
 {% else %}package httpserver
+
 import (
 {% if architecture == "ddd" %}	"{{ module_path }}/internal/application"
 {% endif %}
@@ -56,22 +77,40 @@ import (
 	"go.uber.org/zap"
 	"{{ module_path }}/internal/config"
 {% if grpc == "connect" %}	"{{ module_path }}/internal/grpcserver"
+{% endif %}{% if graphql %}	"{{ module_path }}/internal/graphqlserver"
 {% endif %}{% if observability == "otel" %}	"{{ module_path }}/internal/observability"
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 	"go.opentelemetry.io/otel/trace"
 {% endif %}
 )
-func NewRouter(cfg config.Config, logger *zap.Logger{% if architecture == "ddd" %}, greeting *application.GreetingUseCase{% endif %}{% if grpc == "connect" %}, rpc *grpcserver.Service{% endif %}{% if observability == "otel" %}, telemetry *observability.Telemetry{% endif %}) http.Handler {
+
+func NewRouter(
+	cfg config.Config,
+	logger *zap.Logger,
+{% if architecture == "ddd" %}	greeting *application.GreetingUseCase,
+{% endif %}{% if grpc == "connect" %}	rpc *grpcserver.Service,
+{% endif %}{% if graphql %}	gql *graphqlserver.Handler,
+{% endif %}{% if observability == "otel" %}	telemetry *observability.Telemetry,
+{% endif %}
+) http.Handler {
 	mux := http.NewServeMux()
-{% if grpc == "connect" %}	if cfg.GRPC.Enabled { mux.Handle("/", grpcserver.ConnectHandler(rpc)) }
+{% if grpc == "connect" %}	if cfg.GRPC.Enabled {
+		mux.Handle("/", grpcserver.ConnectHandler(rpc))
+	}
+{% endif %}{% if graphql %}	mux.Handle("/query", gql.Query)
+	mux.Handle("/graphiql", gql.Playground)
 {% endif %}{% if observability == "otel" %}	mux.Handle("GET /metrics", telemetry.Metrics)
 {% endif %}
-	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, http.StatusOK, map[string]string{"status": "ok"}) })
-	mux.HandleFunc("GET /readyz", func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, http.StatusOK, map[string]string{"status": "ready"}) })
-{% if api_docs %}
-	registerAPI(mux, func() string { return {% if architecture == "ddd" %}greeting.Execute().Message(){% else %}"hello, world"{% endif %} })
-{% else %}
-	mux.HandleFunc("GET /api/v1/hello", func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, http.StatusOK, map[string]string{"message": {% if architecture == "ddd" %}greeting.Execute().Message(){% else %}"hello, world"{% endif %}}) })
+	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
+		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+	})
+	mux.HandleFunc("GET /readyz", func(w http.ResponseWriter, _ *http.Request) {
+		writeJSON(w, http.StatusOK, map[string]string{"status": "ready"})
+	})
+{% if api_docs %}	registerAPI(mux, func() string { return {% if architecture == "ddd" %}greeting.Execute().Message(){% else %}"hello, world"{% endif %} })
+{% else %}	mux.HandleFunc("GET /api/v1/hello", func(w http.ResponseWriter, _ *http.Request) {
+		writeJSON(w, http.StatusOK, map[string]string{"message": {% if architecture == "ddd" %}greeting.Execute().Message(){% else %}"hello, world"{% endif %}})
+	})
 {% endif %}
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		started := time.Now()
@@ -97,12 +136,20 @@ func NewRouter(cfg config.Config, logger *zap.Logger{% if architecture == "ddd" 
 {% if observability == "otel" %}	return otelhttp.NewHandler(handler, "http.server")
 {% else %}	return handler
 {% endif %}}
-type statusRecorder struct { http.ResponseWriter; status int }
+type statusRecorder struct {
+	http.ResponseWriter
+	status int
+}
 func (r *statusRecorder) Unwrap() http.ResponseWriter { return r.ResponseWriter }
-func (r *statusRecorder) WriteHeader(status int) { r.status = status; r.ResponseWriter.WriteHeader(status) }
+func (r *statusRecorder) WriteHeader(status int) {
+	r.status = status
+	r.ResponseWriter.WriteHeader(status)
+}
 func writeJSON(w http.ResponseWriter, status int, value any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
-	if err := json.NewEncoder(w).Encode(value); err != nil { log.Printf("write JSON response: %v", err) }
+	if err := json.NewEncoder(w).Encode(value); err != nil {
+		log.Printf("write JSON response: %v", err)
+	}
 }
 {% endif %}
