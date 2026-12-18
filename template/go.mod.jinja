@@ -9,12 +9,16 @@ require (
 	github.com/spf13/viper v1.21.0
 	go.uber.org/fx v1.24.0
 	go.uber.org/zap v1.28.0
-{% if http_framework == "gin" %}	github.com/gin-gonic/gin v1.12.0
-{% endif %}{% if database == "gorm" %}	gorm.io/driver/postgres v1.6.0
+{% if http_framework == "gin" %}
+	github.com/gin-gonic/gin v1.12.0
+{% endif %}{% if database == "gorm" %}
+	gorm.io/driver/postgres v1.6.0
 	gorm.io/gorm v1.31.1
-{% elif database == "sqlx" %}	github.com/jackc/pgx/v5 v5.7.6
+{% elif database == "sqlx" %}
+	github.com/jackc/pgx/v5 v5.7.6
 	github.com/jmoiron/sqlx v1.4.0
-{% elif database == "sqlc" %}	github.com/jackc/pgx/v5 v5.7.6
+{% elif database == "sqlc" %}
+	github.com/jackc/pgx/v5 v5.7.6
 {% endif %}{% if grpc == "classic" %}
 	github.com/soheilhy/cmux v0.1.5
 	google.golang.org/grpc v1.79.1
@@ -31,10 +35,15 @@ require (
 	go.opentelemetry.io/otel/sdk v1.43.0
 {% if grpc == "classic" %}
 	go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc v0.68.0
-{% endif %}{% endif %})
+{% endif %}{% endif %}{% if graphql %}
+	github.com/99designs/gqlgen v0.17.84
+{% endif %}{% if api_docs %}
+	github.com/danielgtaylor/huma/v2 v2.34.0
+{% endif %})
 
 require (
 	github.com/go-viper/mapstructure/v2 v2.4.0 // indirect
-{% if http_framework == "gin" %}	github.com/quic-go/quic-go v0.59.1 // indirect
+{% if http_framework == "gin" %}
+	github.com/quic-go/quic-go v0.59.1 // indirect
 	golang.org/x/net v0.64.0 // indirect
 {% endif %})
