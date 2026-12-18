@@ -67,6 +67,6 @@ api_docs:
 
 _tasks:
   - "{% if grpc == 'none' %}go mod tidy{% else %}go mod download{% endif %}"
-  - "{% if graphql %}go run github.com/99designs/gqlgen generate{% endif %}"
+  - "{% if graphql %}go run github.com/99designs/gqlgen generate --config internal/graphql/gqlgen.yml{% endif %}"
   - "go mod tidy"
   - "gofmt -w ."

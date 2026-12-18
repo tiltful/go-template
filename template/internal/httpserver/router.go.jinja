@@ -54,7 +54,8 @@ func NewRouter(
 {% if grpc == "connect" %}	if cfg.GRPC.Enabled {
 		router.Any("/greeting.v1.GreetingService/*rpc", gin.WrapH(grpcserver.ConnectHandler(rpc)))
 	}
-{% endif %}{% if graphql %}	router.Any("/query", gin.WrapH(gql.Query))
+{% endif %}{% if graphql %}	router.Any("/graphql", gin.WrapH(gql.Query))
+	router.Any("/query", gin.WrapH(gql.Query))
 	router.GET("/graphiql", gin.WrapH(gql.Playground))
 {% endif %}{% if api_docs %}	registerAPI(router, func() string { return {% if architecture == "ddd" %}greeting.Execute().Message(){% else %}"hello, world"{% endif %} })
 {% else %}	router.GET("/api/v1/hello", func(c *gin.Context) {
@@ -97,7 +98,8 @@ func NewRouter(
 {% if grpc == "connect" %}	if cfg.GRPC.Enabled {
 		mux.Handle("/", grpcserver.ConnectHandler(rpc))
 	}
-{% endif %}{% if graphql %}	mux.Handle("/query", gql.Query)
+{% endif %}{% if graphql %}	mux.Handle("/graphql", gql.Query)
+	mux.Handle("/query", gql.Query)
 	mux.Handle("/graphiql", gql.Playground)
 {% endif %}{% if observability == "otel" %}	mux.Handle("GET /metrics", telemetry.Metrics)
 {% endif %}

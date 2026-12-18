@@ -23,6 +23,6 @@ func New() *Handler {
 	}))
 	return &Handler{
 		Query:      query,
-		Playground: playground.Handler("GraphiQL", "/query"),
+		Playground: playground.Handler("GraphiQL", "/graphql"),
 	}
 }
