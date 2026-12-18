@@ -1,0 +1,33 @@
+package graphqlserver
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+)
+
+func TestGraphQLQuery(t *testing.T) {
+	handler := New()
+	request := httptest.NewRequest(http.MethodPost, "/query", strings.NewReader("{\"query\":\"{ hello }\"}"))
+	request.Header.Set("Content-Type", "application/json")
+	response := httptest.NewRecorder()
+
+	handler.Query.ServeHTTP(response, request)
+
+	if response.Code != http.StatusOK {
+		t.Fatalf("status = %d, want %d: %s", response.Code, http.StatusOK, response.Body.String())
+	}
+	var payload map[string]any
+	if err := json.Unmarshal(response.Body.Bytes(), &payload); err != nil {
+		t.Fatalf("decode GraphQL response: %v", err)
+	}
+	data, ok := payload["data"].(map[string]any)
+	if !ok {
+		t.Fatalf("response data is missing: %#v", payload)
+	}
+	if data["hello"] != "hello, world" {
+		t.Fatalf("hello = %v, want %q", data["hello"], "hello, world")
+	}
+}

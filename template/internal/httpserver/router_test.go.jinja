@@ -6,11 +6,16 @@ import (
 	"testing"
 
 	"go.uber.org/zap"
-{% if architecture == "ddd" %}	"{{ module_path }}/internal/application"
+{% if architecture == "ddd" %}
+	"{{ module_path }}/internal/application"
 {% endif %}
 	"{{ module_path }}/internal/config"
-{% if grpc == "connect" %} "{{ module_path }}/internal/grpcserver"
-{% endif %}{% if observability == "otel" %} "{{ module_path }}/internal/observability"
+{% if grpc == "connect" %}
+	"{{ module_path }}/internal/grpcserver"
+{% endif %}{% if graphql %}
+	"{{ module_path }}/internal/graphqlserver"
+{% endif %}{% if observability == "otel" %}
+	"{{ module_path }}/internal/observability"
 {% endif %}
 )
 
@@ -19,13 +24,34 @@ func TestRouterEndpoints(t *testing.T) {
 		Environment: "test",
 		HTTP: config.HTTPConfig{Host: "127.0.0.1", Port: 3000},
 	}
-	router := NewRouter(cfg, zap.NewNop(){% if architecture == "ddd" %}, application.NewGreetingUseCase(){% endif %}{% if grpc == "connect" %}, grpcserver.NewService({% if architecture == "ddd" %}application.NewGreetingUseCase(){% endif %}){% endif %}{% if observability == "otel" %}, &observability.Telemetry{Metrics:http.NotFoundHandler()}{% endif %})
-	for _, path := range []string{"/healthz", "/readyz", "/api/v1/hello"} {
+	router := NewRouter(
+		cfg,
+		zap.NewNop(),
+{% if architecture == "ddd" %}
+		application.NewGreetingUseCase(),
+{% endif %}{% if grpc == "connect" %}
+		grpcserver.NewService({% if architecture == "ddd" %}application.NewGreetingUseCase(){% endif %}),
+{% endif %}{% if graphql %}
+		graphqlserver.New(),
+{% endif %}{% if observability == "otel" %}
+		&observability.Telemetry{Metrics: http.NotFoundHandler()},
+{% endif %}
+	)
+
+	paths := []string{"/healthz", "/readyz", "/api/v1/hello"}
+{% if graphql %}
+	paths = append(paths, "/graphiql")
+{% endif %}{% if api_docs %}
+	paths = append(paths, "/openapi.json", "/docs")
+{% endif %}
+	for _, path := range paths {
 		t.Run(path, func(t *testing.T) {
 			request := httptest.NewRequest(http.MethodGet, path, nil)
 			response := httptest.NewRecorder()
 			router.ServeHTTP(response, request)
-			if response.Code != http.StatusOK { t.Fatalf("status = %d, want %d", response.Code, http.StatusOK) }
+			if response.Code != http.StatusOK {
+				t.Fatalf("status = %d, want %d; body: %s", response.Code, http.StatusOK, response.Body.String())
+			}
 		})
 	}
 }
