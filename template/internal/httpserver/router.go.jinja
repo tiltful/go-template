@@ -14,7 +14,7 @@ import (
 	"go.opentelemetry.io/otel/trace"
 {% endif %}
 )
-func NewRouter(cfg config.Config, logger *zap.Logger{% if architecture == "ddd" %}, greeting *application.GreetingUseCase{% endif %}{% if grpc == "connect" %}, rpc *grpcserver.Service{% endif %}{% if observability == "otel" %}, telemetry *observability.Telemetry{% endif %}) http.Handler {
+func NewRouter(cfg config.Config, logger *zap.Logger{% if architecture == "ddd" %}, greeting *application.GreetingUseCase{% endif %}{% if grpc == "connect" %}, rpc *grpcserver.Service{% endif %}{% if observability == "otel" %}, telemetry *observability.Telemetry{% endif %}{% if graphql %}, gql *graphqlserver.Handler{% endif %}) http.Handler {
 	if cfg.Environment == "production" { gin.SetMode(gin.ReleaseMode) }
 	router := gin.New()
 	router.Use(
@@ -68,7 +68,11 @@ func NewRouter(cfg config.Config, logger *zap.Logger{% if architecture == "ddd" 
 {% endif %}
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, http.StatusOK, map[string]string{"status": "ok"}) })
 	mux.HandleFunc("GET /readyz", func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, http.StatusOK, map[string]string{"status": "ready"}) })
+{% if api_docs %}
+	registerAPI(mux, func() string { return {% if architecture == "ddd" %}greeting.Execute().Message(){% else %}"hello, world"{% endif %} })
+{% else %}
 	mux.HandleFunc("GET /api/v1/hello", func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, http.StatusOK, map[string]string{"message": {% if architecture == "ddd" %}greeting.Execute().Message(){% else %}"hello, world"{% endif %}}) })
+{% endif %}
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		started := time.Now()
 		recorder := &statusRecorder{ResponseWriter: w, status: http.StatusOK}

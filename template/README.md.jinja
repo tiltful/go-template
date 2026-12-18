@@ -6,6 +6,8 @@ A Go application generated from [Tilt's go-template](https://github.com/tiltful/
 - **Architecture:** {{ architecture }}
 - **HTTP:** {{ http_framework }}
 - **Database:** {{ database }}
+- **GraphQL:** {% if graphql %}enabled{% else %}disabled{% endif %}
+- **API documentation:** {% if api_docs %}OpenAPI 3.1 + Scalar{% else %}disabled{% endif %}
 
 ## Getting started
 
@@ -55,6 +57,19 @@ task db:generate
 ```
 
 The generated package is `{{ module_path }}/internal/storage/sqlc`. Construct query accessors with `db.New(pool)` using the Fx-provided `*pgxpool.Pool` (the generated package name is `db`).
+{% endif %}{% if graphql %}
+
+## GraphQL
+
+- GraphQL endpoint: `/query` (HTTP GET/POST and WebSocket subscriptions using `graphql-transport-ws`).
+- GraphiQL: `/graphiql`.
+- The starter schema includes `Query.hello` and a cancellable `Subscription.heartbeat` example. Extend `internal/graphql/schema.graphqls` and its resolvers; Copier runs gqlgen during generation.
+{% endif %}{% if api_docs %}
+
+## API documentation
+
+- OpenAPI 3.1 document: `/openapi.json` (generated from typed Huma operations).
+- Scalar API reference: `/docs`.
 {% endif %}
 
 ## Architecture
