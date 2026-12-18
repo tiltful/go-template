@@ -191,6 +191,22 @@ jobs:
           observability: ${{ matrix.observability }}
           EOF
           copier copy --defaults --trust --vcs-ref HEAD --data-file /tmp/answers.yml . ./generated
+          if [ "${{ matrix.graphql }}" = "true" ]; then
+            test -f generated/internal/graphql/schema.graphqls
+            test -f generated/internal/graphqlserver/server.go
+          else
+            test ! -e generated/internal/graphql/schema.graphqls
+            test ! -e generated/internal/graphqlserver/server.go
+          fi
+          if [ "${{ matrix.api_docs }}" = "true" ]; then
+            test -f generated/internal/httpserver/api_docs.go
+          else
+            test ! -e generated/internal/httpserver/api_docs.go
+          fi
+          if find generated -name '*.disabled' -print -quit | grep --quiet .; then
+            echo "Disabled placeholder files leaked into the generated project"
+            exit 1
+          fi
       - name: Generate RPC sources
         if: matrix.grpc != 'none'
         working-directory: generated
