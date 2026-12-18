@@ -1,14 +1,12 @@
 package graph
 
-import "{{ module_path }}/internal/graphql/generated"
-
 // Resolver is the root dependency container for GraphQL resolvers.
 type Resolver struct{}
 
-func (r *Resolver) Query() generated.QueryResolver {
+func (r *Resolver) Query() QueryResolver {
 	return &queryResolver{r}
 }
 
-func (r *Resolver) Subscription() generated.SubscriptionResolver {
+func (r *Resolver) Subscription() SubscriptionResolver {
 	return &subscriptionResolver{r}
 }

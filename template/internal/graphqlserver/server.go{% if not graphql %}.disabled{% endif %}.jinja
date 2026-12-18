@@ -6,7 +6,6 @@ import (
 	"github.com/99designs/gqlgen/graphql/handler"
 	"github.com/99designs/gqlgen/graphql/playground"
 	graph "{{ module_path }}/internal/graphql"
-	"{{ module_path }}/internal/graphql/generated"
 )
 
 // Handler exposes the GraphQL endpoint and its browser IDE.
@@ -18,7 +17,7 @@ type Handler struct {
 // New creates a GraphQL server with the standard gqlgen transports,
 // including graphql-transport-ws for subscriptions.
 func New() *Handler {
-	query := handler.NewDefaultServer(generated.NewExecutableSchema(generated.Config{
+	query := handler.NewDefaultServer(graph.NewExecutableSchema(graph.Config{
 		Resolvers: &graph.Resolver{},
 	}))
 	return &Handler{
