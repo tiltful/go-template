@@ -32,7 +32,7 @@ Copier asks for the project name, Go module path, architecture, HTTP stack, data
 To use a specific template release:
 
 ```sh
-copier copy --vcs-ref v0.1.0 gh:tiltful/go-template ./my-project
+copier copy --vcs-ref v0.2.0 gh:tiltful/go-template ./my-project
 ```
 
 Copier can later apply template updates while accounting for local changes:
