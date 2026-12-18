@@ -318,7 +318,6 @@ jobs:
         run: |
           cat > /tmp/answers.yml <<EOF
           project_name: api-sample
-          module_path: go.tilt.ninja/api-sample
           architecture: ${{ matrix.architecture }}
           http_framework: ${{ matrix.http_framework }}
           database: none

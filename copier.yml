@@ -10,7 +10,7 @@ project_name:
 module_path:
   type: str
   help: Go module path
-  default: "go.tilt.ninja/{{ _folder_name|lower|replace(' ', '-') }}"
+  default: "go.tilt.ninja/{{ project_name|lower|replace(' ', '-') }}"
 
 architecture:
   type: str
