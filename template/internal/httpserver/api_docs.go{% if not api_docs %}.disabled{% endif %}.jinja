@@ -63,7 +63,7 @@ func registerAPI(router *gin.Engine, hello func() string) {
 {% else %}
 func registerAPI(mux *http.ServeMux, hello func() string) {
 	config := huma.DefaultConfig("{{ project_name }}", "1.0.0")
-	config.OpenAPIPath = "/openapi.json"
+	config.OpenAPIPath = "/openapi"
 	config.DocsPath = ""
 	api := humago.New(mux, config)
 	registerHello(api, hello)
