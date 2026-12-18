@@ -1,0 +1,27 @@
+package graphqlserver
+
+import (
+	"net/http"
+
+	"github.com/99designs/gqlgen/graphql/handler"
+	"github.com/99designs/gqlgen/graphql/playground"
+	graph "{{ module_path }}/internal/graphql"
+)
+
+// Handler exposes the GraphQL endpoint and its browser IDE.
+type Handler struct {
+	Query      http.Handler
+	Playground http.Handler
+}
+
+// New creates a GraphQL server with the standard gqlgen transports,
+// including graphql-transport-ws for subscriptions.
+func New() *Handler {
+	query := handler.NewDefaultServer(graph.NewExecutableSchema(graph.Config{
+		Resolvers: &graph.Resolver{},
+	}))
+	return &Handler{
+		Query:      query,
+		Playground: playground.Handler("GraphiQL", "/graphql"),
+	}
+}

@@ -1,0 +1,72 @@
+package httpserver
+
+import (
+	"context"
+	"net/http"
+
+	"github.com/danielgtaylor/huma/v2"
+{% if http_framework == "gin" %}
+	"github.com/gin-gonic/gin"
+	"github.com/danielgtaylor/huma/v2/adapters/humagin"
+{% else %}
+	"github.com/danielgtaylor/huma/v2/adapters/humago"
+{% endif %}
+)
+
+type helloOutput struct {
+	Body struct {
+		Message string `json:"message"`
+	}
+}
+
+func registerHello(api huma.API, hello func() string) {
+	huma.Register(api, huma.Operation{
+		OperationID: "get-hello",
+		Method:      http.MethodGet,
+		Path:        "/api/v1/hello",
+		Summary:     "Get the example greeting",
+		Tags:        []string{"Greeting"},
+	}, func(context.Context, *struct{}) (*helloOutput, error) {
+		output := &helloOutput{}
+		output.Body.Message = hello()
+		return output, nil
+	})
+}
+
+const scalarReferenceHTML = `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>API Reference</title>
+  </head>
+  <body>
+    <script id="api-reference" data-url="/openapi.json"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@scalar/api-reference"></script>
+  </body>
+</html>`
+
+func serveScalar(w http.ResponseWriter, _ *http.Request) {
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	_, _ = w.Write([]byte(scalarReferenceHTML))
+}
+
+{% if http_framework == "gin" %}
+func registerAPI(router *gin.Engine, hello func() string) {
+	config := huma.DefaultConfig("{{ project_name }}", "1.0.0")
+	config.OpenAPIPath = "/openapi"
+	config.DocsPath = ""
+	api := humagin.New(router, config)
+	registerHello(api, hello)
+	router.GET("/docs", func(c *gin.Context) { serveScalar(c.Writer, c.Request) })
+}
+{% else %}
+func registerAPI(mux *http.ServeMux, hello func() string) {
+	config := huma.DefaultConfig("{{ project_name }}", "1.0.0")
+	config.OpenAPIPath = "/openapi"
+	config.DocsPath = ""
+	api := humago.New(mux, config)
+	registerHello(api, hello)
+	mux.HandleFunc("GET /docs", serveScalar)
+}
+{% endif %}

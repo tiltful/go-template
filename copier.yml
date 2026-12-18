@@ -2,6 +2,16 @@ _subdirectory: template
 _min_copier_version: "9.0.0"
 _answers_file: .copier-answers.yml
 
+_exclude:
+  - |
+    {% if not graphql %}
+    /internal/graphql/
+    /internal/graphqlserver/
+    {% endif %}
+    {% if not api_docs %}
+    /internal/httpserver/api_docs.go
+    {% endif %}
+
 project_name:
   type: str
   help: Human-readable project name
@@ -10,7 +20,7 @@ project_name:
 module_path:
   type: str
   help: Go module path
-  default: "example.com/{{ _folder_name|lower|replace(' ', '-') }}"
+  default: "go.tilt.ninja/{{ project_name|lower|replace(' ', '-') }}"
 
 architecture:
   type: str
@@ -55,6 +65,18 @@ observability:
     OpenTelemetry: otel
   default: none
 
+graphql:
+  type: bool
+  help: Enable GraphQL, GraphiQL, and WebSocket subscriptions
+  default: false
+
+api_docs:
+  type: bool
+  help: Enable generated OpenAPI 3.1 and Scalar API reference
+  default: false
+
 _tasks:
   - "{% if grpc == 'none' %}go mod tidy{% else %}go mod download{% endif %}"
+  - "{% if graphql %}go run -mod=mod github.com/99designs/gqlgen generate --config internal/graphql/gqlgen.yml{% else %}echo 'GraphQL generation disabled'{% endif %}"
+  - "{% if grpc == 'none' %}go mod tidy{% else %}echo 'Generate RPC stubs with task proto:generate, then run go mod tidy'{% endif %}"
   - "gofmt -w ."

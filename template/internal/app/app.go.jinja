@@ -8,6 +8,7 @@ import (
 	"{{ module_path }}/internal/logging"
 {% if grpc != "none" %} "{{ module_path }}/internal/grpcserver"
 {% endif %}{% if observability == "otel" %} "{{ module_path }}/internal/observability"
+{% endif %}{% if graphql %} "{{ module_path }}/internal/graphqlserver"
 {% endif %}
 {% if database != "none" %}	"{{ module_path }}/internal/storage"
 {% endif %}	"go.uber.org/fx"
@@ -26,6 +27,7 @@ func New() *fx.App {
 {% if grpc != "none" %} grpcserver.NewService,
 {% if grpc == "classic" %} grpcserver.New,
 {% endif %}{% endif %}{% if observability == "otel" %} observability.New,
+{% endif %}{% if graphql %} graphqlserver.New,
 {% endif %}
 {% if database == "gorm" %}			storage.NewGORM,
 {% elif database == "sqlx" %}			storage.NewSQLX,
