@@ -54,7 +54,7 @@ func serveScalar(w http.ResponseWriter, _ *http.Request) {
 {% if http_framework == "gin" %}
 func registerAPI(router *gin.Engine, hello func() string) {
 	config := huma.DefaultConfig("{{ project_name }}", "1.0.0")
-	config.OpenAPIPath = "/openapi.json"
+	config.OpenAPIPath = "/openapi"
 	config.DocsPath = ""
 	api := humagin.New(router, config)
 	registerHello(api, hello)
