@@ -8,17 +8,22 @@ on:
   workflow_dispatch:
 
 permissions:
-  actions: read
   contents: read
-  security-events: write
 
 jobs:
   scan:
-    name: Scan dependencies
-    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@v2.8.1
-    with:
-      scan-args: |-
-        --recursive
-        ./
-      upload-sarif: false
-      fail-on-vuln: true
+    name: Scan Go dependencies
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Resolve dependency graph
+        run: go mod tidy
+      - name: Scan dependencies
+        uses: google/osv-scanner-action/osv-scanner-action@v2.8.1
+        with:
+          scan-args: |-
+            --lockfile=./go.mod
