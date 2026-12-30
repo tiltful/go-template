@@ -78,6 +78,14 @@ jobs:
           sudo tar -xzf /tmp/sqlc.tar.gz -C /usr/local/bin sqlc
           sqlc generate
 
+      - name: Verify generated security workflows
+        working-directory: generated
+        run: |
+          test -f .github/dependabot.yml
+          test -f .github/workflows/codeql.yml
+          test -f .github/workflows/osv-scanner-pr.yml
+          test -f .github/workflows/osv-scanner-scheduled.yml
+
       - name: Test generated project
         working-directory: generated
         run: |
